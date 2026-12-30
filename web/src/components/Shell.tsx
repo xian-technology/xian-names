@@ -56,7 +56,7 @@ function Header() {
   );
 }
 
-function ThemeButton() {
+export function ThemeButton() {
   function toggle() {
     const { classList } = document.documentElement;
     const dark = classList.toggle("dark");

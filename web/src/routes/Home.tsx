@@ -7,6 +7,7 @@ import { Buy } from "../components/Buy";
 import { useWords } from "../components/motion";
 import { Loading } from "../components/parts";
 import { Tile } from "../components/Tile";
+import { addressOf, hostText } from "../lib/address";
 import { useAuctions, useName, useNewestNames, useNow, useOffer, useSettled, useTitle } from "../lib/hooks";
 import { dateText, duration, nameProblem, parseAddress, periodText, typedName, xian } from "../lib/text";
 
@@ -47,7 +48,7 @@ export default function Home() {
         <div className="ruled reveal">
           <div className="cell"><ArrowUp size={26} aria-hidden="true" /><h3>Get paid by name</h3><p>People type your name into their wallet. It finds your address and shows it to them before they send.</p></div>
           <div className="cell"><WalletCards size={26} aria-hidden="true" /><h3>Be recognised</h3><p>Wallets show your name and picture in place of your address.</p></div>
-          <div className="cell"><IdCard size={26} aria-hidden="true" /><h3>Have a page to share</h3><p>Your picture, a few words and your website, at {location.host}/yourname.</p></div>
+          <div className="cell"><IdCard size={26} aria-hidden="true" /><h3>Have a page to share</h3><p>Your picture, a few words and your website, at {hostText(addressOf("yourname"))}.</p></div>
         </div>
       </section>
       <Questions />

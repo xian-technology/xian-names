@@ -14,12 +14,11 @@ export const AuctionStory = ({ name }: { name: string }) => (
   <p className="about">{name} goes to whoever bids the most. The winner starts with an empty page.</p>
 );
 
-export function AuctionAside({ auction }: { auction: NameAuction }) {
-  const { seller, bidder, price, endsAt, ended } = auction;
-  const { account } = useWallet();
+/** What the name goes for right now, and how long that can change. */
+export function AuctionStanding({ auction: { bidder, price, endsAt, ended } }: { auction: NameAuction }) {
   const now = useNow();
   return (
-    <div className="panel stack">
+    <>
       <h2 className="title">{ended ? "This auction is over" : "Auction"}</h2>
       <div>
         <p className="muted small">{bidder ? "Highest bid" : "First bid from"}</p>
@@ -28,6 +27,16 @@ export function AuctionAside({ auction }: { auction: NameAuction }) {
       {!ended && (endsAt
         ? <div><p className="muted small">Ends in<span className="sr-only"> {duration(endsAt.getTime() - now)}</span></p><Countdown left={endsAt.getTime() - now} /></div>
         : <p className="muted small">In a moment you see here when it ends.</p>)}
+    </>
+  );
+}
+
+export function AuctionAside({ auction }: { auction: NameAuction }) {
+  const { seller, bidder, ended } = auction;
+  const { account } = useWallet();
+  return (
+    <div className="panel stack">
+      <AuctionStanding auction={auction} />
       <dl>
         <div className="pair"><dt>Seller</dt><dd><Account address={seller} /></dd></div>
         <div className="pair"><dt>Highest bidder</dt><dd>{bidder ? <Account address={bidder} /> : "Nobody yet"}</dd></div>

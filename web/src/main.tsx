@@ -7,12 +7,16 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import { WALLET_DOCS } from "./components/Shell";
 import { getClient } from "./lib/chain";
-import { routes } from "./pages";
+import { labelAt } from "./lib/address";
+import { routesAt } from "./pages";
 import "./styles/base.css";
 import "./styles/pages.css";
 
+// The address of a name only shows its page, so no wallet connects there.
+const shows = labelAt(location.host) !== null;
+
 // The project ID is public. An empty VITE_WALLETCONNECT_PROJECT_ID leaves only the browser extension.
-enableWalletConnect({
+if (!shows) enableWalletConnect({
   projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "5b4c41698ebed6e52ba745b9111eada9",
   name: "Xian Names",
   description: "A name for your account",
@@ -22,16 +26,14 @@ enableWalletConnect({
 
 typeCommasAsPoints(document);
 
-const router = createBrowserRouter(routes);
+const page = <RouterProvider router={createBrowserRouter(routesAt(location.host))} />;
 const queries = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 3_000 } } });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
       <ToastProvider>
-        <WalletProvider>
-          <RouterProvider router={router} />
-        </WalletProvider>
+        {shows ? page : <WalletProvider>{page}</WalletProvider>}
       </ToastProvider>
     </QueryClientProvider>
   </StrictMode>

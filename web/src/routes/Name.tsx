@@ -9,6 +9,7 @@ import { OwnerSettings } from "../components/OwnerSettings";
 import { Account, BackLink, CopyButton, Loading, Missing, SendButton, TextField } from "../components/parts";
 import { Stamp } from "../components/motion";
 import { Tile } from "../components/Tile";
+import { addressOf } from "../lib/address";
 import type { NameInfo } from "../lib/chain";
 import { useHistory, useName, useNow, useSend, useTitle } from "../lib/hooks";
 import { paySteps } from "../lib/steps";
@@ -43,7 +44,7 @@ function Name({ name }: { name: string }) {
   );
 }
 
-function Facts({ info, own }: { info: NameInfo; own: boolean }) {
+export function Facts({ info, own }: { info: NameInfo; own: boolean }) {
   const now = useNow();
   const { name, owner, expires, auction, reserved } = info;
   const link = safeLink(info.website);
@@ -56,7 +57,7 @@ function Facts({ info, own }: { info: NameInfo; own: boolean }) {
         ? <span className="status needs-you">In an auction</span>
         : own ? <span className={`status ${endsSoon(expires, now) ? "needs-you" : "good"}`}>{status}</span> : <span>{status}</span>}
       {link && <a className="more" href={link.href} target="_blank" rel="noreferrer nofollow">{link.host} ↗</a>}
-      <CopyButton className="more" text={`${location.origin}/${name}`}>Share this page</CopyButton>
+      <CopyButton className="more" text={addressOf(name)}>Share this page</CopyButton>
     </div>
   );
 }

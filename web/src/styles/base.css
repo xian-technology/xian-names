@@ -271,7 +271,7 @@ dialog::backdrop { background: rgba(8, 8, 10, .5); backdrop-filter: blur(3px); a
   .bar nav [aria-current=page] i { color: var(--on-seal) }
   .bar nav [aria-current=page] i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--seal); animation: tab .4s var(--ease) }
   .tools { margin-left: auto }
-  .site-footer { padding-bottom: calc(92px + env(safe-area-inset-bottom)) }
+  .site-footer:not(.alone) { padding-bottom: calc(92px + env(safe-area-inset-bottom)) }
   .toasts { bottom: calc(94px + env(safe-area-inset-bottom)) }
 }
 @media (max-width: 600px) {

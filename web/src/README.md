@@ -7,12 +7,13 @@ The website: React and TypeScript, plain CSS, no server of its own.
 ## Contents
 
 - `main.tsx` starts the site; `pages.tsx` lists every page and its address.
-- `routes/` has one file per page.
+- `routes/` has one file per page. `Address.tsx` is what a name shows at its own address.
 - `components/` has the shared parts. `parts.tsx` holds the small ones, `Buy.tsx` the
   purchase and renewal, `Auction.tsx` a running auction, `OwnerSettings.tsx` what an owner
   can change, `Tile.tsx` the picture of a name, `Shell.tsx` what surrounds each page,
   `charts.tsx` the charts and `motion.tsx` what moves.
 - `lib/` has everything without markup:
+  - `address.ts` knows the web address of a name, and which name an address shows.
   - `chain.ts` reads the chain, two questions at a time.
   - `hooks.ts` connects those reads to the pages, and `useSend` sends an action.
   - `steps.ts` turns an action into the transactions the wallet asks for.

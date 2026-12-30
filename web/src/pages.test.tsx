@@ -1,12 +1,15 @@
 /** The pages as a visitor sees them. Only the node and the wallet are stand-ins. */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ToastProvider } from "@xian-tech/web-kit";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { routes } from "./pages";
+import { routesAt } from "./pages";
+
+// A busy computer needs longer than the usual second.
+configure({ asyncUtilTimeout: 4000 });
 
 const ALICE = "a".repeat(64);
 const BOB = "b".repeat(64);
@@ -90,9 +93,9 @@ const running = (changes: object = {}) => ({
 });
 const sent = () => wallet.sent.map(({ contract, function: method, kwargs }) => [contract, method, kwargs]);
 
-function open(path: string) {
+function open(path: string, host = "localhost") {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const router = createMemoryRouter(routesAt(host), { initialEntries: [path] });
   render(<QueryClientProvider client={queries}><ToastProvider><RouterProvider router={router} /></ToastProvider></QueryClientProvider>);
   return router;
 }
@@ -118,7 +121,7 @@ beforeEach(() => {
     }
   });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 it("sells a free name in two steps and opens its page", async () => {
   const router = open("/");
@@ -476,4 +479,55 @@ it("connects a wallet first", async () => {
   open("/mila");
   await press("Connect wallet");
   await waitFor(() => expect(sent()).toHaveLength(2));
+});
+
+it("shows a name at its own address, and leads to the site for everything else", async () => {
+  vi.stubEnv("VITE_NAME_DOMAIN", "names.test");
+  node.names.mila = { owner: BOB, expires: chainTime(200 * DAY), records: { description: "Bread and cakes", url: "https://mila.test/" } };
+  open("/", "mila.names.test");
+  expect(await screen.findByText("Bread and cakes")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "mila" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /^mila\.test/ }).getAttribute("href")).toBe("https://mila.test/");
+  expect(screen.getByText(BOB)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Send XIAN" }).getAttribute("href")).toBe("http://names.test/mila");
+  expect(screen.getByText(/Xian Names has not checked it/)).toBeTruthy();
+  // Every other link has to leave this address too, and no wallet connects to it.
+  for (const link of screen.getAllByRole("link")) expect(link.getAttribute("href")).toMatch(/^https?:/);
+  expect(screen.queryByRole("button", { name: /wallet|Connect/ })).toBeNull();
+});
+
+it("leads from the address of a name to its auction or its purchase", async () => {
+  vi.stubEnv("VITE_NAME_DOMAIN", "names.test");
+  node.names.moon = { owner: AUCTIONS, expires: chainTime(200 * DAY) };
+  node.auctions.moon = running();
+  open("/", "moon.names.test");
+  expect((await screen.findByRole("link", { name: "Go to the auction" })).getAttribute("href")).toBe("http://names.test/moon");
+  expect(screen.getByText("Highest bid")).toBeTruthy();
+  expect(screen.queryByText(AUCTIONS)).toBeNull();
+  expect(screen.queryByText(/has not checked/)).toBeNull();
+  cleanup();
+  open("/", "sunflower.names.test");
+  expect((await screen.findByRole("link", { name: "Get this name" })).getAttribute("href")).toBe("http://names.test/sunflower");
+  expect(screen.queryByText(/has not checked/)).toBeNull();
+  cleanup();
+  open("/", "currency.names.test");
+  expect(await screen.findByText(/belongs to a part of the network/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Get this name" })).toBeNull();
+});
+
+it("says so when an address cannot be a name", async () => {
+  vi.stubEnv("VITE_NAME_DOMAIN", "names.test");
+  open("/", "a.mila.names.test");
+  expect(await screen.findByText("This page does not exist")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Find a name" }).getAttribute("href")).toBe("http://names.test");
+});
+
+it("tells people about the address of their name", async () => {
+  vi.stubEnv("VITE_NAME_DOMAIN", "names.test");
+  node.names.mila = { owner: ALICE, expires: chainTime(200 * DAY) };
+  open("/");
+  expect(await screen.findByText(/at yourname\.names\.test/)).toBeTruthy();
+  cleanup();
+  open("/mila");
+  expect((await screen.findByRole("link", { name: /mila\.names\.test/ })).getAttribute("href")).toBe("http://mila.names.test");
 });

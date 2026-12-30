@@ -107,6 +107,35 @@ page, so that it runs only its own scripts and no other site can put it into a f
 Netlify and Cloudflare Pages read them from `web/dist/_headers`; for nginx, include
 `web/nginx.conf` in the `server` block.
 
+### An address for every name
+
+With a domain for them, names get addresses such as `alice.example.com`. Such an address shows
+the page of the name. It never connects a wallet: paying, bidding and buying lead to the site
+at `example.com`.
+
+Use a domain that people do not take for your own, because anybody can buy `support` or
+`wallet`. Then:
+
+1. Point `example.com` and `*.example.com` at the web server.
+2. Get a certificate for both. One for `*.example.com` needs a DNS record as proof.
+3. Build the site with `VITE_NAME_DOMAIN=example.com`.
+4. Serve the same `web/dist/` at both. If the site lives at another domain, redirect
+   `example.com` to it instead.
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name example.com *.example.com;
+  ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+  root /srv/xian-names/dist;
+  include /srv/xian-names/nginx.conf;
+}
+```
+
+To try it on your computer, start the site with `VITE_NAME_DOMAIN=localhost:5191` and open
+`http://alice.localhost:5191`.
+
 ## Configuration
 
 The website reads these variables when it is built:
@@ -114,6 +143,7 @@ The website reads these variables when it is built:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `VITE_XIAN_RPC_URL` | `http://127.0.0.1:26657` | the node the site reads; visitors can choose another one in the footer |
+| `VITE_NAME_DOMAIN` | none | the domain that gives every name an address of its own |
 | `VITE_WALLETCONNECT_PROJECT_ID` | the project of this site | empty turns WalletConnect off |
 
 ## Principles

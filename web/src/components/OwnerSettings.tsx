@@ -4,6 +4,7 @@ import { nameCalls, xianName } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { useState, type ReactNode } from "react";
 
+import { addressOf, hostText } from "../lib/address";
 import type { NameInfo } from "../lib/chain";
 import { useAccountOf, useHasAuctions, useNow, usePictures, useSend, useSettled } from "../lib/hooks";
 import { auctionSteps, only } from "../lib/steps";
@@ -32,7 +33,7 @@ export function OwnerSettings({ info }: { info: NameInfo }) {
       <h2>Your settings</h2>
       <p className="muted small" style={{ margin: "-8px 0 16px" }}>{starting ? "The name is yours. In a few seconds you can change it here." : "Only you see this part."}</p>
       <ul className="settings">
-        <Setting title="Picture, text and website" text="Shown on your page. Wallets show the picture too.">{button("page", "Edit")}</Setting>
+        <Setting title="Picture, text and website" text={<>Shown at <a className="more" href={addressOf(name)}>{hostText(addressOf(name))}</a>. Wallets show the picture too.</>}>{button("page", "Edit")}</Setting>
         {primary
           ? <Setting title="Your main name" text="Wallets show it in place of your address."><span className="status good">In use</span></Setting>
           : (
@@ -54,7 +55,7 @@ export function OwnerSettings({ info }: { info: NameInfo }) {
   );
 }
 
-const Setting = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
+const Setting = ({ title, text, children }: { title: string; text: ReactNode; children: ReactNode }) => (
   <li><div><b>{title}</b><p>{text}</p></div>{children}</li>
 );
 
