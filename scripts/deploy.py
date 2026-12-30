@@ -4,7 +4,10 @@
     uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
 
 A registry installed here is managed by the paying account and starts closed. Contracts
-that exist are left alone. Auctions also need the permission of the registry's manager:
+that exist are left alone. A network that wants accounts with recovery keys takes
+XIAN_ACTIVE_BACKUP_FILE, XIAN_BACKUP_PASSWORD and XIAN_CHAIN_ID in place of the key.
+
+Auctions also need the permission of the registry's manager:
 
     uv run --group deploy python scripts/deploy.py --allow-auctions
 """
@@ -15,7 +18,8 @@ import json
 import os
 from pathlib import Path
 
-from xian_py import Wallet, Xian
+from xian_py import Xian
+from xian_py.signers import load_signing_wallet
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY, AUCTIONS = "con_nameservice", "con_name_auctions"
@@ -70,10 +74,16 @@ def main():
         "--allow-auctions", action="store_true", help="as the manager, let the auctions hold names"
     )
     options = parser.parse_args()
-    key = os.environ.get("XIAN_WALLET_PRIVATE_KEY")
-    if not key:
-        raise SystemExit("Set XIAN_WALLET_PRIVATE_KEY to the account that pays.")
-    with Xian(options.node_url, wallet=Wallet(private_key=key)) as client:
+    try:
+        wallet = load_signing_wallet(
+            private_key=os.environ.get("XIAN_WALLET_PRIVATE_KEY"),
+            active_backup_file=os.environ.get("XIAN_ACTIVE_BACKUP_FILE"),
+            backup_password=os.environ.get("XIAN_BACKUP_PASSWORD"),
+            chain_id=os.environ.get("XIAN_CHAIN_ID"),
+        )
+    except ValueError as error:
+        raise SystemExit(f"No account to pay with: {error}") from error
+    with Xian(options.node_url, wallet=wallet) as client:
         for name, source in bundled_sources().items():
             print(f"{name}: {deploy(client, name, source)}")
         if options.allow_auctions:

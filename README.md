@@ -83,7 +83,9 @@ uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
 ```
 
 The manager of a registry installed that way adds `--allow-auctions` to let the auctions
-hold names. Without that the site offers no auctions.
+hold names. Without that the site offers no auctions. On a network that wants accounts with
+recovery keys, set `XIAN_ACTIVE_BACKUP_FILE`, `XIAN_BACKUP_PASSWORD` and `XIAN_CHAIN_ID` in
+place of the key.
 
 ## Website
 
