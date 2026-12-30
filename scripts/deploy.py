@@ -1,0 +1,84 @@
+"""Install the contracts on a chain: the registry of names, then the auctions.
+
+    export XIAN_WALLET_PRIVATE_KEY=...   # who pays
+    uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
+
+A registry installed here is managed by the paying account and starts closed. Contracts
+that exist are left alone. Auctions also need the permission of the registry's manager:
+
+    uv run --group deploy python scripts/deploy.py --allow-auctions
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from xian_py import Wallet, Xian
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY, AUCTIONS = "con_nameservice", "con_name_auctions"
+PRICES = {"price": 500, "price_forever": 10000}
+
+
+def bundled_sources() -> dict[str, str]:
+    """The contracts to install, in order, checked against the hashes in the bundle."""
+    sources = {}
+    bundle = json.loads((ROOT / "contract-bundle.json").read_text())
+    for entry in sorted(bundle["contracts"], key=lambda entry: entry["deploy_order"]):
+        source = (ROOT / entry["path"]).read_text()
+        if hashlib.sha256(source.encode()).hexdigest() != entry["sha256"]:
+            raise SystemExit(f"{entry['path']} differs from contract-bundle.json.")
+        sources[entry["name"]] = source
+    return sources
+
+
+def require_success(label: str, submission) -> None:
+    receipt = submission.receipt
+    if receipt is None or not receipt.success:
+        raise SystemExit(f"{label}: {receipt.message if receipt else submission.message}")
+
+
+def deploy(client: Xian, name: str, source: str) -> str:
+    if client.get_contract_source(name) is not None:
+        return "already there"
+    arguments = PRICES if name == REGISTRY else {}
+    submission = client.deploy_contract(
+        name=name, source=source, args=arguments, mode="checktx", wait_for_tx=True
+    )
+    require_success(name, submission)
+    return "installed"
+
+
+def allow_auctions(client: Xian) -> str:
+    """Add the auctions to the contracts that may deliver names, and keep the others."""
+    allowed = client.get_state(REGISTRY, "contracts_allowlist") or []
+    if AUCTIONS in allowed:
+        return "already allowed"
+    submission = client.contract(REGISTRY).send(
+        "set_contract_allowlist", kwargs={"contracts": [*allowed, AUCTIONS]}, wait_for_tx=True
+    )
+    require_success("allowing auctions", submission)
+    return "allowed"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--node-url", default="http://127.0.0.1:26657")
+    parser.add_argument(
+        "--allow-auctions", action="store_true", help="as the manager, let the auctions hold names"
+    )
+    options = parser.parse_args()
+    key = os.environ.get("XIAN_WALLET_PRIVATE_KEY")
+    if not key:
+        raise SystemExit("Set XIAN_WALLET_PRIVATE_KEY to the account that pays.")
+    with Xian(options.node_url, wallet=Wallet(private_key=key)) as client:
+        for name, source in bundled_sources().items():
+            print(f"{name}: {deploy(client, name, source)}")
+        if options.allow_auctions:
+            print(f"auctions: {allow_auctions(client)}")
+
+
+if __name__ == "__main__":
+    main()
