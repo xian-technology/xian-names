@@ -35,7 +35,7 @@ function Names({ account }: { account: string }) {
                 const soon = endsSoon(expires, now);
                 return (
                   <li key={name} className="row">
-                    <Tile name={name} image={image?.startsWith("data:") ? image : null} />
+                    <Tile glides name={name} image={image?.startsWith("data:") ? image : null} />
                     <div>
                       <Link className="title" to={`/${name}`} viewTransition>{name}</Link>
                       <p>
@@ -49,7 +49,7 @@ function Names({ account }: { account: string }) {
               })}
               {auctions.map(({ name, seller, bidder, price, ended }) => (
                 <li key={name} className="row">
-                  <Tile name={name} />
+                  <Tile name={name} glides />
                   <div>
                     <Link className="title" to={`/${name}`} viewTransition>{name}</Link>
                     <p>{seller !== account ? `Your bid of ${xian(price)} is the highest` : `In your auction · ${bidder ? `highest bid ${xian(price)}` : "no bid yet"}`}</p>

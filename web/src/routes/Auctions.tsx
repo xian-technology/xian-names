@@ -23,7 +23,7 @@ export default function Auctions() {
               <ul>
                 {data.auctions.map(({ name, seller, bidder, price, endsAt, ended }) => (
                   <li key={name} className="row">
-                    <Tile name={name} />
+                    <Tile name={name} glides />
                     <div>
                       <Link className="title" to={`/${name}`} viewTransition>{name}</Link>
                       <p>From <Account address={seller} /> · {ended ? "over" : endsAt ? `ends in ${duration(endsAt.getTime() - now)}` : "a bid just came in"}</p>

@@ -1,6 +1,16 @@
+import { useViewTransitionState } from "react-router-dom";
+
+interface TileProps {
+  name: string;
+  image?: string | null;
+  /** Glides between a list and the page of the name. Only for a tile that is on its page once. */
+  glides?: boolean;
+}
+
 /** The picture of a name, or a pattern that is always the same for that name. */
-export function Tile({ name, image = null }: { name: string; image?: string | null }) {
-  return <span className="tile">{image ? <img src={image} alt="" /> : <Pattern name={name} />}</span>;
+export function Tile({ name, image = null, glides = false }: TileProps) {
+  const moving = useViewTransitionState(`/${name}`) && glides;
+  return <span className="tile" style={moving ? { viewTransitionName: "name-tile" } : undefined}>{image ? <img src={image} alt="" /> : <Pattern name={name} />}</span>;
 }
 
 /** Five by five cells, mirrored like an ink blot. */

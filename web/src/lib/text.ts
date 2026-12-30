@@ -68,6 +68,9 @@ export function safeLink(text: unknown): { href: string; host: string } | null {
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const dateText = (date: Date) => DATE.format(date);
 
+const TIME = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+export const timeText = (date: Date) => TIME.format(date);
+
 const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? "" : "s"}`;
 export const plural = count;
 

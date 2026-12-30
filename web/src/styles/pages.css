@@ -45,17 +45,20 @@ a.cell:focus-visible { outline-offset: -4px }
 /* Find a name */
 
 .wrap { width: 100%; max-width: calc(1240px + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter) }
-.opening { padding-block: clamp(36px, 5vw, 72px) clamp(48px, 7vw, 96px) }
+.opening { padding-block: clamp(36px, 5vw, 72px) clamp(36px, 4vw, 56px) }
 .opening h1 { font-size: clamp(42px, 7.2vw, 100px); line-height: 1.16; font-weight: 850; font-stretch: 118%; letter-spacing: -.048em }
-.opening h1 .inked { animation: none; transition: font-size .2s; max-width: 100% }
+.opening h1 .inked { animation-delay: 0s; animation-duration: .45s; transition: font-size .2s; max-width: 100% }
 .opening h1 .inked.long { font-size: .62em } .opening h1 .inked.longer { font-size: .4em }
 .instead { margin-top: 24px; color: var(--muted); overflow-wrap: anywhere } .instead code { font-size: 14px }
-.finder { position: relative; margin-top: 36px; max-width: 780px }
-.finder input { width: 100%; height: 76px; border: 0; border-radius: 999px; padding: 0 28px 0 66px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--control), var(--shadow); outline: none }
-.finder input:focus { box-shadow: inset 0 0 0 2px var(--ink), var(--shadow) }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(32px, 5vw, 80px); align-items: start; margin-top: 36px }
+.finder { position: relative }
+.finder input { width: 100%; height: 76px; border: 0; border-radius: 999px; padding: 0 28px 0 66px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--control), var(--shadow); outline: none; transition: box-shadow .25s }
+.finder input:focus { box-shadow: inset 0 0 0 2px var(--seal), var(--shadow) }
+.finder:focus-within svg { color: var(--seal) }
 .finder input::placeholder { color: var(--muted); font-weight: 450 }
 .finder svg { position: absolute; left: 27px; top: 26px; color: var(--muted) }
-.answer { max-width: 780px; margin-top: 18px; min-height: 250px }
+.answer { max-width: 780px; margin-top: 18px }
+.hero .answer { max-width: none }
 .answer > p { padding: 6px 28px; color: var(--muted) }
 .offer { display: grid; gap: 20px }
 .panel.offer { animation: rise .3s var(--ease) }
@@ -70,6 +73,35 @@ a.cell:focus-visible { outline-offset: -4px }
 .cell h3 { font-size: 21px; font-weight: 750; font-stretch: 108%; letter-spacing: -.025em }
 .asked { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 56px }
 .asked dt { font-weight: 700; font-size: 18px; letter-spacing: -.015em } .asked dd { margin-top: 6px; color: var(--muted) }
+
+/* How a name looks to somebody who pays it */
+
+.preview { position: relative; margin-top: -8px }
+.preview::before { content: ""; position: absolute; inset: 18px -14px -14px 18px; border-radius: var(--radius); background: var(--seal); transform: rotate(2.5deg); animation: slide .9s var(--ease) .3s both }
+.preview .panel { position: relative; display: grid; gap: 14px; padding: 22px; animation: enter .7s var(--ease) .15s both }
+.preview .to { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: var(--bg-2) }
+.preview .to b { display: block; font-size: 18px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.preview .to code { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.preview .to > svg { color: var(--jade) }
+.preview .to .tile { --size: 44px; animation: land .4s var(--ease) }
+.preview .sum { display: flex; justify-content: space-between; padding: 0 2px; font-size: 15px; color: var(--muted) } .preview .sum b { color: var(--ink) }
+.preview .button { overflow: hidden; display: block; line-height: 44px; text-align: center; text-overflow: ellipsis }
+@keyframes slide { from { transform: none; opacity: 0 } }
+@keyframes land { from { transform: scale(1.25) rotate(-8deg); opacity: .2 } }
+
+/* What happens on the network now */
+
+.live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 44px clamp(28px, 4vw, 56px) }
+.live .list-head { min-height: 45px } .live .list-head .more { font-size: 15px }
+.offered { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line) }
+.offered b { font-size: 18px; letter-spacing: -.02em; overflow-wrap: anywhere } .offered small { display: block; font-size: 14px; color: var(--muted) }
+.offered .right { text-align: right } .offered .right b { font-size: 16px }
+.newest { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 20px 12px; padding-top: 20px }
+.newest a { display: grid; justify-items: center; gap: 9px; text-align: center }
+.newest .tile { --size: 60px } .newest b { max-width: 100%; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tile { transition: transform .45s var(--ease) }
+:is(.offered, .newest a, .row, .short-list li):hover .tile { transform: rotate(-6deg) scale(1.07) }
+:is(.offered, .newest a):hover b:first-of-type { color: var(--seal-text) }
 
 /* What the wallet asks for, step by step */
 
@@ -104,6 +136,63 @@ a.cell:focus-visible { outline-offset: -4px }
 .pictures button[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--seal) }
 .pictures .tile { --size: 100%; height: auto; aspect-ratio: 1; border-radius: 12px }
 
+/* The seal lands on a name that was just bought. */
+.stamped { position: relative }
+.stamp { position: absolute; right: -14px; bottom: -6px; width: 52px; height: 52px; border-radius: 14px; transform: rotate(-6deg); animation: stamp .6s var(--ease) .35s both }
+
+.countdown { display: flex; gap: 14px; margin-top: 4px; font-size: 15px; color: var(--muted) }
+.countdown span { display: inline-flex; align-items: baseline; gap: 3px; overflow: hidden }
+.countdown b { font-size: 26px; font-weight: 800; font-stretch: 112%; letter-spacing: -.03em; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; animation: tick .3s var(--ease) }
+.countdown.last b { color: var(--seal-text) }
+@keyframes tick { from { transform: translateY(45%); opacity: 0 } }
+
+/* Charts: one ink for the data, the seal for what is pointed at. */
+
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px 32px; margin-bottom: 8px }
+.find-account { flex: 0 1 380px } .find-account .problem { min-height: 21px; margin: 4px 18px 0 }
+.find-account > div { position: relative }
+.find-account input { width: 100%; height: 48px; padding: 0 52px 0 46px; border: 0; border-radius: 999px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--control); outline: none; transition: box-shadow .25s }
+.find-account input:focus { box-shadow: inset 0 0 0 2px var(--seal) }
+.find-account input::placeholder { color: var(--muted) }
+.find-account div > svg { position: absolute; left: 18px; top: 15px; color: var(--muted) }
+.find-account .icon-button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px }
+.page-head + .facts { margin-top: 12px }
+.meter { display: block; height: 4px; margin-top: 12px; border-radius: 4px; background: var(--line-2) }
+.meter i { display: block; height: 100%; border-radius: 4px; background: var(--ink); transform-origin: left; animation: grow .9s var(--ease) both }
+
+.chart { margin-top: 52px }
+.chart .list-head { padding-bottom: 0; border: 0 }
+.plot { display: grid; grid-template: 260px 28px / auto minmax(0, 1fr); column-gap: 14px; margin-top: 26px }
+.ticks { position: relative; min-width: 34px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; writing-mode: horizontal-tb; width: 64px }
+.ticks span { position: absolute; right: 0; translate: 0 50% }
+.canvas { position: relative; cursor: crosshair; touch-action: pan-y }
+.canvas > i { position: absolute; inset-inline: 0; height: 1px; background: var(--line) }
+.canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: unroll 1.1s var(--ease) both }
+.canvas .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+.canvas .wash { fill: var(--ink); opacity: .08 }
+.canvas .dot { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg) } .canvas .dot.on { background: var(--seal) }
+.canvas .cross { position: absolute; inset-block: 0; width: 1px; background: var(--line-2) }
+.canvas .tip { position: absolute; top: -10px; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none } .canvas .tip b { display: block; font-size: 15px }
+.ends { grid-column: 2; display: flex; justify-content: space-between; align-items: end; font-size: 13px; color: var(--muted) }
+@keyframes unroll { from { clip-path: inset(-8px 100% -8px 0) } to { clip-path: inset(-8px -8px -8px 0) } }
+
+.columns-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 22px; text-align: center; font-size: 13px; color: var(--muted) }
+.columns-chart .track { position: relative; display: block; height: 150px; margin-top: 22px; margin-bottom: 8px; border-bottom: 1px solid var(--line-2) }
+.columns-chart .track i { position: absolute; bottom: 0; left: 50%; width: min(24px, 76%); translate: -50%; border-radius: 4px 4px 0 0; background: var(--ink); transform-origin: bottom; transition: background-color .2s; animation: raise .7s var(--ease) calc(var(--i) * 35ms) both }
+.columns-chart .track b { position: absolute; inset-inline: 0; margin-bottom: 4px; font-size: 14px; font-weight: 650; color: var(--ink) }
+.columns-chart li:hover .track i { background: var(--seal) }
+.columns-chart .now > span:nth-child(2) { color: var(--ink); font-weight: 650 }
+@keyframes raise { from { transform: scaleY(0) } }
+
+.ranking tbody tr { position: relative }
+.ranking tbody tr::after { content: ""; position: absolute; left: 0; bottom: -1px; width: var(--part); height: 3px; border-radius: 0 3px 3px 0; background: var(--control); transform-origin: left; animation: grow .8s var(--ease) calc(var(--i) * 45ms) both }
+.ranking tbody tr:hover::after { background: var(--seal) }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(28px, 4vw, 48px) }
+.short-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15px }
+.short-list .tile { --size: 38px } .short-list .title { font-size: 16px; overflow-wrap: anywhere } .short-list .title:hover { color: var(--seal-text) }
+.short-list p { font-size: 14px; color: var(--muted) } .short-list > li > .number { font-size: 14px; color: var(--ink-2) }
+
 /* Lists */
 
 .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 18px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line) }
@@ -120,6 +209,8 @@ a.cell:focus-visible { outline-offset: -4px }
 
 @media (max-width: 980px) {
   .ruled { --columns: 1 }
+  .hero, .three { grid-template-columns: minmax(0, 1fr) }
+  .preview { max-width: 420px; margin: 0 14px 14px 0 }
   .columns { grid-template-columns: minmax(0, 1fr) }
   .columns > aside { position: static }
   .columns > aside.first { order: -1 }
@@ -128,8 +219,12 @@ a.cell:focus-visible { outline-offset: -4px }
 @media (max-width: 600px) {
   .asked { grid-template-columns: minmax(0, 1fr) }
   .finder input { height: 64px; font-size: 20px; padding-left: 56px } .finder svg { left: 22px; top: 20px }
+  .find-account { flex-basis: 100% }
+  .plot { grid-template-rows: 200px 28px; column-gap: 10px } .ticks { width: 48px; font-size: 12px }
+  .columns-chart { gap: 2px; font-size: 11.5px } .columns-chart .track { height: 120px }
+  .newest { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 8px }
   .who .tile { --size: 88px }
-  .row { grid-template-columns: auto minmax(0, 1fr) } .row .actions { grid-column: 1 / -1; justify-content: flex-start } .row .actions:empty { display: none }
+  .row { grid-template-columns: auto minmax(0, 1fr) } .row .actions { grid-column: 1 / -1; justify-content: space-between } .row .actions:empty { display: none }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .facts > div { padding: 18px 12px 18px 0; margin-right: 12px }
   .facts > div:nth-child(2n) { border-right: 0; margin-right: 0 }

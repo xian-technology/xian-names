@@ -119,6 +119,11 @@ export const getOwnedNames = (account: string) => ownedNames(indexed(), account)
 export const getPictures = (account: string) => ownedPictures(indexed(), account);
 export const getStatistics = () => nameStatistics(indexed());
 export const getHistory = (name: string) => nameHistory(indexed(), name);
+/** The names bought last, the newest first. */
+export async function getNewestNames(): Promise<string[]> {
+  const events = await getClient().listEvents(NAME_REGISTRY, "NameRegistered", { limit: 12 });
+  return [...new Set(events.flatMap(({ dataIndexed }) => (typeof dataIndexed?.name === "string" ? [dataIndexed.name] : [])))];
+}
 export const getAuctions = () => nameAuctions(indexed());
 export const getAccountName = (account: string) => accountName(lookups, account);
 export const getAccount = (name: string) => resolveName(lookups, name);

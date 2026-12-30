@@ -206,6 +206,7 @@ code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere }
 .bar nav a { padding: 10px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s }
 .bar nav a:hover { color: var(--ink); background: var(--bg-2) }
 .bar nav a[aria-current=page] { color: var(--ink); font-weight: 650 }
+.bar nav i { display: none }
 .tools { display: flex; align-items: center; gap: 8px }
 .sun { display: none } .dark .sun { display: block } .dark .moon { display: none }
 .menu { position: relative }
@@ -238,10 +239,15 @@ dialog::backdrop { background: rgba(8, 8, 10, .5); backdrop-filter: blur(3px); a
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } }
 @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.98) } }
 @keyframes fade { from { opacity: 0 } }
+@keyframes tab { from { transform: scaleX(.4); opacity: 0 } }
 @keyframes grow { from { transform: scaleX(0) } }
 @keyframes stamp { 0% { transform: scale(1.8) rotate(-16deg); opacity: 0 } 60% { transform: scale(.94) rotate(-5deg); opacity: 1 } 100% { transform: rotate(-6deg) } }
 @keyframes enter { from { opacity: 0; transform: translateY(16px) } }
 .enter > * { animation: enter .7s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 55ms) }
+/* What scrolls into view comes in with the scrolling. */
+@supports (animation-timeline: view()) {
+  .reveal { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry min(40%, 260px) }
+}
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
@@ -251,11 +257,22 @@ dialog::backdrop { background: rgba(8, 8, 10, .5); backdrop-filter: blur(3px); a
 
 @media (max-width: 860px) {
   .bar { gap: 10px }
-  .bar nav { position: fixed; inset: auto 0 0; z-index: 50; margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; background: var(--bg); border-top: 1px solid var(--line) }
-  .bar nav a { flex: 1; text-align: center; padding: 12px 6px }
+  .bar nav {
+    position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); z-index: 50; max-width: 460px; margin-inline: auto; padding: 7px 6px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-radius: 24px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line-2), 0 18px 40px -16px rgba(0, 0, 0, .45);
+  }
+  .bar nav a { display: grid; justify-items: center; gap: 4px; padding: 0 2px; font-size: 12px; font-weight: 600; color: var(--muted) }
+  .bar nav a:hover { background: none }
+  .bar nav a[aria-current=page] { font-weight: 600 }
+  .bar nav i { position: relative; display: grid; place-items: center; width: 56px; height: 32px; transition: transform .35s var(--ease) }
+  .bar nav a:active i { transform: scale(.88) }
+  .bar nav [aria-current=page] i { color: var(--on-seal) }
+  .bar nav [aria-current=page] i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--seal); animation: tab .4s var(--ease) }
   .tools { margin-left: auto }
-  .site-footer { padding-bottom: calc(62px + env(safe-area-inset-bottom)) }
-  .toasts { bottom: calc(76px + env(safe-area-inset-bottom)) }
+  .site-footer { padding-bottom: calc(92px + env(safe-area-inset-bottom)) }
+  .toasts { bottom: calc(94px + env(safe-area-inset-bottom)) }
 }
 @media (max-width: 600px) {
   .field-grid { grid-template-columns: minmax(0, 1fr) }

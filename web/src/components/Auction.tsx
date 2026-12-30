@@ -6,7 +6,8 @@ import { useState } from "react";
 
 import { useNow, useSend } from "../lib/hooks";
 import { bidSteps, only } from "../lib/steps";
-import { amountText, duration, parseWhole, wholeProblem, xian } from "../lib/text";
+import { duration, parseWhole, wholeProblem, xian } from "../lib/text";
+import { Count, Countdown } from "./motion";
 import { Account, SendButton, TextField, WalletSteps } from "./parts";
 
 export const AuctionStory = ({ name }: { name: string }) => (
@@ -22,12 +23,14 @@ export function AuctionAside({ auction }: { auction: NameAuction }) {
       <h2 className="title">{ended ? "This auction is over" : "Auction"}</h2>
       <div>
         <p className="muted small">{bidder ? "Highest bid" : "First bid from"}</p>
-        <p className="big">{amountText(price)}<small>XIAN</small></p>
+        <p className="big"><Count value={price} /><small>XIAN</small></p>
       </div>
+      {!ended && (endsAt
+        ? <div><p className="muted small">Ends in<span className="sr-only"> {duration(endsAt.getTime() - now)}</span></p><Countdown left={endsAt.getTime() - now} /></div>
+        : <p className="muted small">In a moment you see here when it ends.</p>)}
       <dl>
         <div className="pair"><dt>Seller</dt><dd><Account address={seller} /></dd></div>
         <div className="pair"><dt>Highest bidder</dt><dd>{bidder ? <Account address={bidder} /> : "Nobody yet"}</dd></div>
-        {!ended && <div className="pair"><dt>Ends</dt><dd>{endsAt ? `in ${duration(endsAt.getTime() - now)}` : "In a moment you see it here"}</dd></div>}
       </dl>
       {ended ? <Finish auction={auction} /> : account === seller ? <Stop auction={auction} /> : <Bid auction={auction} own={bidder !== null && bidder === account} />}
     </div>

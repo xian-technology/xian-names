@@ -1,7 +1,7 @@
 /** What surrounds every page: header, notices, footer, toasts. */
 
 import { copyToClipboard, shortAddress, useToasts, useWallet } from "@xian-tech/web-kit";
-import { AlertTriangle, CheckCircle2, LogOut, Moon, Sun, Wallet, X } from "lucide-react";
+import { AlertTriangle, ChartNoAxesColumn, CheckCircle2, Gavel, LogOut, Moon, Search, Sun, Tag, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router-dom";
 
@@ -30,16 +30,22 @@ export function Shell() {
 
 const Brand = () => <Link className="brand" to="/" viewTransition><Seal /> Xian Names</Link>;
 
+const PAGES: { to: string; text: string; icon: LucideIcon }[] = [
+  { to: "/", text: "Find a name", icon: Search },
+  { to: "/my-names", text: "My names", icon: Tag },
+  { to: "/name-auctions", text: "Auctions", icon: Gavel },
+  { to: "/name-statistics", text: "Statistics", icon: ChartNoAxesColumn }
+];
+
 function Header() {
   return (
     <header className="site-header">
       <div className="bar">
         <Brand />
         <nav aria-label="Main">
-          <NavLink to="/" end viewTransition>Find a name</NavLink>
-          <NavLink to="/my-names" viewTransition>My names</NavLink>
-          <NavLink to="/name-auctions" viewTransition>Auctions</NavLink>
-          <NavLink to="/name-statistics" viewTransition>Statistics</NavLink>
+          {PAGES.map(({ to, text, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === "/"} viewTransition><i><Icon size={21} aria-hidden="true" /></i>{text}</NavLink>
+          ))}
         </nav>
         <div className="tools">
           <ThemeButton />

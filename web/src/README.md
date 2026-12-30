@@ -10,12 +10,14 @@ The website: React and TypeScript, plain CSS, no server of its own.
 - `routes/` has one file per page.
 - `components/` has the shared parts. `parts.tsx` holds the small ones, `Buy.tsx` the
   purchase and renewal, `Auction.tsx` a running auction, `OwnerSettings.tsx` what an owner
-  can change, `Tile.tsx` the picture of a name, `Shell.tsx` what surrounds each page.
+  can change, `Tile.tsx` the picture of a name, `Shell.tsx` what surrounds each page,
+  `charts.tsx` the charts and `motion.tsx` what moves.
 - `lib/` has everything without markup:
   - `chain.ts` reads the chain, two questions at a time.
   - `hooks.ts` connects those reads to the pages, and `useSend` sends an action.
   - `steps.ts` turns an action into the transactions the wallet asks for.
   - `send.ts` sends one of them and puts errors into words.
+  - `series.ts` turns the statistics into what the charts draw.
   - `text.ts` checks and formats names, amounts, dates and links.
 - `styles/base.css` has the design tokens and shared parts, `styles/pages.css` the pages.
 

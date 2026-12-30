@@ -1,12 +1,13 @@
 import type { NameEvent } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 import { AuctionAside, AuctionStory } from "../components/Auction";
 import { Buy } from "../components/Buy";
 import { OwnerSettings } from "../components/OwnerSettings";
 import { Account, BackLink, CopyButton, Loading, Missing, SendButton, TextField } from "../components/parts";
+import { Stamp } from "../components/motion";
 import { Tile } from "../components/Tile";
 import type { NameInfo } from "../lib/chain";
 import { useHistory, useName, useNow, useSend, useTitle } from "../lib/hooks";
@@ -22,12 +23,13 @@ function Name({ name }: { name: string }) {
   useTitle(name);
   const { account } = useWallet();
   const { data, error, refetch } = useName(name);
+  const [bought, setBought] = useState((useLocation().state as { bought?: boolean } | null)?.bought === true);
   const own = data !== undefined && data.owner !== null && data.owner === account;
   return (
     <section className="wrap page block">
       {own ? <BackLink to="/my-names">My names</BackLink> : <BackLink to="/">Find a name</BackLink>}
       <div className="who">
-        <Tile name={name} image={data?.image} />
+        <span className="stamped"><Tile glides name={name} image={data?.image} />{bought && own && <Stamp />}</span>
         <div>
           <h1>{name}</h1>
           {data && <Facts info={data} own={own} />}
@@ -35,7 +37,7 @@ function Name({ name }: { name: string }) {
       </div>
       {!data ? <div className="section"><Loading error={error} retry={() => void refetch()} /></div>
         : data.reserved ? <p className="about" style={{ marginTop: 32 }}>This name belongs to a part of the network. Nobody can buy it.</p>
-          : data.owner === null ? <div className="answer" style={{ marginTop: 32 }}><div className="panel"><Buy name={name} onDone={() => undefined} /></div></div>
+          : data.owner === null ? <div className="answer" style={{ marginTop: 32 }}><div className="panel"><Buy name={name} onDone={() => setBought(true)} /></div></div>
             : <Taken info={data} own={own} />}
     </section>
   );

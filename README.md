@@ -87,13 +87,15 @@ hold names. Without that the site offers no auctions.
 
 ## Website
 
-- **Find a name** says while you type if a name is free, and sells it.
+- **Find a name** says while you type if a name is free, and sells it. Below stand open
+  auctions and the newest names.
 - **The page of a name** shows its picture, text and website, sends XIAN to its account
   and tells what happened to it. Its owner changes everything here.
 - **My names** lists the names of the connected account and when they end.
 - **Auctions** lists the open ones.
-- **Statistics** shows who has the most names, who paid the most, the newest names, those
-  that end soon and the highest prices. Every account has a page with its names, what it
+- **Statistics** draws how many names were bought and what was paid over time, how long names
+  are and when they end. It shows who has the most names, who paid the most, the newest names,
+  those that end soon and the highest prices. Every account has a page with its names, what it
   paid and what it earned.
 
 Everything can be read without a wallet. Changes are confirmed in the Xian browser wallet

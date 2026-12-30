@@ -59,6 +59,9 @@ vi.mock("@xian-tech/client", async (original) => ({
         scannedId: 0, full: false
       };
     }
+    async listEvents(contract: string, event: string) {
+      return (await this.getEventPage(contract, event, {})).items.reverse();
+    }
     async getRecentEvents() { return { items: [] }; }
     async listTxsBySender() { return []; }
     async getChainId() { return "xian-test"; }
@@ -309,7 +312,7 @@ it("takes a bid that is high enough", async () => {
     ["currency", "approve", { amount: { __fixed__: "126" }, to: AUCTIONS }],
     [AUCTIONS, "bid", { name: "gold", amount: 126n }]
   ]));
-  expect(screen.getByText(/in 1 day 23 hours|in 2 days/)).toBeTruthy();
+  expect(screen.getByText(/^(1 day 23 hours|2 days)$/)).toBeTruthy();
 });
 
 it("lets the seller stop only without a bid, and everybody finish", async () => {
@@ -373,12 +376,68 @@ it("tells who holds and paid the most", async () => {
   expect(figures.textContent).toBe("Names in use4Bought forever1Accounts with a name3Paid for names so far11,500XIAN");
   await press("Paid");
   await screen.findByText("Who paid the most");
-  const rows = screen.getAllByRole("table")[0]!.querySelectorAll("tbody tr");
+  const rows = screen.getByRole("columnheader", { name: "Paid in total" }).closest("table")!.querySelectorAll("tbody tr");
   await waitFor(() => expect([...rows].map((row) => row.textContent)).toEqual([
     "alice (you)alice, dave210,000 XIAN", "bbbbbb…bbbbbob11,000 XIAN", "dddddd…dddd0500 XIAN", "cccccc…ccccbobby170 XIAN"
   ]));
   expect(node.most).toBeLessThanOrEqual(2);
 });
+
+it("draws what was bought, how long names are and when they end", async () => {
+  node.events = [...HISTORY, registry("NameRenewed", { name: "bob", owner: BOB }, { price: 500, days: 365 })];
+  open("/name-statistics");
+  expect((await screen.findByRole("img", { name: /^From 1 Dec 2026/ })).getAttribute("aria-label")).toMatch(/: 3 names$/);
+  await press("XIAN");
+  expect(screen.getByRole("img", { name: /^From 1 Dec 2026/ }).getAttribute("aria-label")).toMatch(/: 11,500 XIAN$/);
+  expect(screen.getByText("3 characters: 1")).toBeTruthy();
+  expect(screen.getByText("5 characters: 2")).toBeTruthy();
+  expect(screen.getByText("December 2027: 1")).toBeTruthy();
+  expect(screen.getByText(/1 more end later/)).toBeTruthy();
+});
+
+it("reads the growth with the arrow keys", async () => {
+  node.events = HISTORY;
+  open("/name-statistics");
+  const chart = await screen.findByRole("img", { name: /^From/ });
+  fireEvent.keyDown(chart, { key: "ArrowLeft" });
+  expect(within(chart).getByText("3 names")).toBeTruthy();
+  fireEvent.blur(chart);
+  expect(within(chart).queryByText("3 names")).toBeNull();
+});
+
+it("finds an account by its name", async () => {
+  node.names.bob = { owner: BOB };
+  const router = open("/name-statistics");
+  await type("Look up an account", "nobody");
+  await press("Look up");
+  expect(await screen.findByText("Nobody has this name, and it is no address.")).toBeTruthy();
+  await type("Look up an account", "Bob");
+  await press("Look up");
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/holder/${BOB}`));
+});
+
+it("shows on the first page what is new, and nothing without an index", async () => {
+  Object.assign(node, { events: HISTORY.slice(0, 5), names: { bobby: { owner: AUCTIONS } }, auctions: { bobby: running() } });
+  open("/");
+  const newest = (await screen.findByText("Newest names")).closest("section")!;
+  expect((await within(newest).findByText("In an auction now")).closest("section")!.querySelector(".offered")!.textContent).toMatch(/^bobbyEnds in .*120 XIANHighest bid$/);
+  expect([...newest.querySelectorAll(".newest a")].map((link) => link.getAttribute("href"))).toEqual(["/bobby", "/bob", "/alice"]);
+  expect(await screen.findByText(/500 XIAN for 1 year, or 10,000 XIAN forever/)).toBeTruthy();
+  cleanup();
+  node.index = false;
+  open("/");
+  await screen.findByText(/500 XIAN for 1 year/);
+  expect(screen.queryByText("Newest names")).toBeNull();
+});
+
+it("stamps a name that was just bought, and no other", async () => {
+  open("/mila");
+  await press("Buy for 500 XIAN");
+  await screen.findByText("mila is yours");
+  expect(document.querySelector(".stamp")).toBeNull();
+  node.names.mila = { owner: ALICE, expires: "2030-01-02 00:00:00" };
+  await waitFor(() => expect(document.querySelector(".stamp")).toBeTruthy(), { timeout: 12_000 });
+}, 15_000);
 
 it("tells what an account has and what happened to a name", async () => {
   Object.assign(node, { events: HISTORY, names: { bobby: { owner: CAROL, expires: "2030-01-02 00:00:00" } } });

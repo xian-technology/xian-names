@@ -54,7 +54,7 @@ const NameList = ({ names }: { names: HeldName[] }) => (
   <ul>
     {names.map(({ name, expires, since }) => (
       <li key={name} className="row">
-        <Tile name={name} />
+        <Tile name={name} glides />
         <div>
           <Link className="title" to={`/${name}`} viewTransition>{name}</Link>
           <p>{expires === "forever" ? "Forever" : expires ? `Until ${dateText(expires)}` : "For a limited time"}{since && ` · registered on ${dateText(since)}`}</p>
