@@ -229,10 +229,10 @@ def test_a_primary_name_does_not_come_back_with_the_name(ns):
 def test_events_report_every_change_of_a_name(ns):
     later = ACTIVE | {"block_num": 102}
     assert events(ns.mint_name, name="Bobby", signer="bob", environment=later) == [
-        ("NameRegistered", {"name": "bobby", "owner": "bob"})
+        ("NameRegistered", {"name": "bobby", "owner": "bob", "price": 1, "days": 365})
     ]
     assert events(ns.renew_name, name="alice", signer="alice", environment=later) == [
-        ("NameRenewed", {"name": "alice", "owner": "alice"})
+        ("NameRenewed", {"name": "alice", "owner": "alice", "price": 1, "days": 365})
     ]
     assert events(ns.set_primary_name, name="alice", signer="alice", environment=later) == [
         ("PrimaryNameChanged", {"address": "alice", "name": "alice"})

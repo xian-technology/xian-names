@@ -133,3 +133,32 @@ def test_forever_is_a_yes_or_a_no(registry, choice):
     with pytest.raises((AssertionError, TypeError)):
         registry.renew_name(name="alice123", forever=choice, signer="alice", environment=at(START))
     assert balance(registry, "alice") == 100 - YEAR
+
+
+def sale(call, **kwargs):
+    """What the registry reports about a purchase, for statistics."""
+    [event] = [
+        event
+        for event in call(return_full_output=True, **kwargs)["events"]
+        if event["contract"] == "con_nameservice"
+    ]
+    return event["event"], event["data"]
+
+
+def test_events_say_what_was_paid_and_for_how_long(registry):
+    mint, renew = registry.mint_name, registry.renew_name
+    alice = {"signer": "alice", "environment": at(START)}
+    assert sale(mint, name="alice123", **alice) == ("NameRegistered", {"price": YEAR, "days": 365})
+    registry.set_mint_price(price=7, signer="sys")
+    registry.set_registration_period(period=30, signer="sys", environment=at(START))
+    # The term of this renewal alone, although both terms wait for their start.
+    assert sale(renew, name="alice123", **alice) == ("NameRenewed", {"price": 7, "days": 30})
+    assert sale(renew, name="alice123", forever=True, **alice) == (
+        "NameRenewed",
+        {"price": FOREVER, "days": 0},
+    )
+    registry.money.transfer(amount=100, to="alice", signer="sys")
+    assert sale(mint, name="other", forever=True, **alice) == (
+        "NameRegistered",
+        {"price": FOREVER, "days": 0},
+    )

@@ -56,6 +56,15 @@ def test_unserved_same_height_renewals_accumulate_paid_days_once(system):
     assert money.balance_of(address="alice") == 97
 
 
+def test_two_renewals_in_one_block_both_extend_the_time_left(system):
+    client, ns, _ = system
+    checkpoint_time(client, height=101, now=OLD)
+    for _ in range(2):
+        ns.renew_name(name="alice123", signer="alice", environment={"now": OLD, "block_num": 102})
+    checkpoint_time(client, height=103, now=OLD)
+    assert ns.expiry_of(name="alice123", environment={"now": OLD}) == Datetime(2026, 1, 4)
+
+
 def test_unresolved_later_height_renewal_uses_latest_anchor_with_all_paid_days(system):
     client, ns, _ = system
     ns.renew_name(name="alice123", signer="alice", environment={"now": OLD, "block_num": 101})
