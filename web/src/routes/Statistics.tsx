@@ -125,7 +125,7 @@ function Lists({ data: { names, sales } }: { data: NameStatistics }) {
     <div className="three">
       <List title="Newest names" empty="No name yet." rows={newest.map(({ name, holder, since }) => ({ name, note: <Account address={holder} />, value: dateText(since!) }))} />
       <List title="Free soon" empty="No name ends in the next 30 days." rows={ending.map(({ name, expires }) => ({ name, note: "Unless its owner renews it", value: `in ${duration((expires as Date).getTime() - now).split(" ").slice(0, 2).join(" ")}` }))} />
-      <List title="Highest auction prices" empty="No name was sold in an auction yet." rows={dearest.map(({ name, buyer, price }) => ({ name, note: <>To <Account address={buyer} /></>, value: xian(price) }))} />
+      <List title="Highest sales" empty="Nobody has sold a name yet." rows={dearest.map(({ name, buyer, price }) => ({ name, note: <>To <Account address={buyer} /></>, value: xian(price) }))} />
     </div>
   );
 }

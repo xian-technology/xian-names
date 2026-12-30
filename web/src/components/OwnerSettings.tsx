@@ -1,12 +1,12 @@
 /** What the owner of a name can do with it. */
 
-import { nameCalls, xianName } from "@xian-tech/client";
+import { NAME_AUCTIONS, nameCalls, xianName } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { useState, type ReactNode } from "react";
 
 import { addressOf, hostText } from "../lib/address";
 import type { NameInfo } from "../lib/chain";
-import { useAccountOf, useHasAuctions, useNow, usePictures, useSend, useSettled } from "../lib/hooks";
+import { useAccountOf, useAllowed, useNow, usePictures, useSend, useSettled } from "../lib/hooks";
 import { auctionSteps, only } from "../lib/steps";
 import { endsSoon, lastsFor, parseAddress, parseWhole, plural, safeLink, wholeProblem, xian } from "../lib/text";
 import { Buy } from "./Buy";
@@ -21,7 +21,7 @@ export function OwnerSettings({ info }: { info: NameInfo }) {
   const [open, setOpen] = useState<Open>(null);
   const { busy, run } = useSend();
   const now = useNow();
-  const auctions = useHasAuctions();
+  const auctions = useAllowed(NAME_AUCTIONS);
   const close = () => setOpen(null);
   // A change right after a purchase would cost more than its simulation says.
   const starting = expires === null;

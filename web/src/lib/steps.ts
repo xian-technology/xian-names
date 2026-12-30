@@ -1,8 +1,8 @@
 /** What the wallet is asked to confirm, one transaction after the other. */
 
-import { fixed, nameCalls, namePrice, type NameCall, type NameTerm } from "@xian-tech/client";
+import { fixed, NAME_AUCTIONS, NAME_OFFERS, nameCalls, namePrice, type NameCall, type NameTerm } from "@xian-tech/client";
 
-import { getBalance, getBidApproval, getName, getOffer } from "./chain";
+import { getApproval, getBalance, getName, getOffer, getOffered } from "./chain";
 import { termText, xian } from "./text";
 
 export interface Step {
@@ -38,7 +38,7 @@ export async function buySteps(account: string, name: string, term: NameTerm, re
 export async function bidSteps(account: string, name: string, amount: bigint): Promise<Step[]> {
   await requireBalance(account, amount);
   const last = { title: `Bid ${xian(amount)}`, hint: "You get it back at once if somebody bids more.", call: nameCalls.bid(name, String(amount)) };
-  return covers(await getBidApproval(account), amount) ? [last] : [
+  return covers(await getApproval(account, NAME_AUCTIONS), amount) ? [last] : [
     { title: `Allow ${xian(amount)}`, hint: "The auction may take exactly your bid, nothing more.", call: nameCalls.approveBid(String(amount)) },
     last
   ];
@@ -48,6 +48,26 @@ export const auctionSteps = (name: string, price: bigint, days: number): Step[] 
   { title: "Allow the auction to take the name", hint: "It holds the name until the auction is over.", call: nameCalls.offer(name) },
   { title: "Start the auction", hint: "From now on everybody can bid.", call: nameCalls.auction(name, String(price), days) }
 ];
+
+export async function offerSteps(account: string, name: string, amount: bigint): Promise<Step[]> {
+  // The contract gives an earlier offer back before it takes the new one.
+  const before = await getOffered(account, name);
+  if (amount > before) await requireBalance(account, amount - before);
+  const last = { title: `Offer ${xian(amount)}`, hint: "You can take it back until the owner accepts.", call: nameCalls.makeOffer(name, String(amount)) };
+  return covers(await getApproval(account, NAME_OFFERS), amount) ? [last] : [
+    { title: `Allow ${xian(amount)}`, hint: "The contract may take exactly your offer, nothing more.", call: nameCalls.approveOffer(String(amount)) },
+    last
+  ];
+}
+
+/** Sells for what the page showed: the buyer can change the offer at any time. */
+export async function acceptSteps(name: string, buyer: string, amount: bigint): Promise<Step[]> {
+  if ((await getOffered(buyer, name)) !== amount) throw new Error("This offer is gone or has changed. Look at the offers again.");
+  return [
+    { title: "Allow the sale of the name", hint: "You still have the name after this step.", call: nameCalls.allowSale(name) },
+    { title: `Sell it for ${xian(amount)}`, hint: "Name and money change hands in one step.", call: nameCalls.acceptOffer(name, buyer, String(amount)) }
+  ];
+}
 
 /** A payment to whoever has the name right now, and only if that is still who the page showed. */
 export async function paySteps(name: string, shown: string, amount: string): Promise<Step[]> {

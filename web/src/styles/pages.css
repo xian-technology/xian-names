@@ -84,8 +84,7 @@ a.cell:focus-visible { outline-offset: -4px }
 .preview .to code { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .preview .to > svg { color: var(--jade) }
 .preview .to .tile { --size: 44px; animation: land .4s var(--ease) }
-.preview .sum { display: flex; justify-content: space-between; padding: 0 2px; font-size: 15px; color: var(--muted) } .preview .sum b { color: var(--ink) }
-.preview .button { overflow: hidden; display: block; line-height: 44px; text-align: center; text-overflow: ellipsis }
+.preview .sum { display: flex; justify-content: space-between; padding: 0 2px; font-size: 15px; color: var(--muted) }
 @keyframes slide { from { transform: none; opacity: 0 } }
 @keyframes land { from { transform: scale(1.25) rotate(-8deg); opacity: .2 } }
 
@@ -156,6 +155,7 @@ a.cell:focus-visible { outline-offset: -4px }
 .find-account input::placeholder { color: var(--muted) }
 .find-account div > svg { position: absolute; left: 18px; top: 15px; color: var(--muted) }
 .find-account .icon-button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px }
+.filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 14px 0 22px }
 .page-head + .facts { margin-top: 12px }
 .meter { display: block; height: 4px; margin-top: 12px; border-radius: 4px; background: var(--line-2) }
 .meter i { display: block; height: 100%; border-radius: 4px; background: var(--ink); transform-origin: left; animation: grow .9s var(--ease) both }

@@ -28,10 +28,12 @@ interface SendButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** A button whose action the wallet confirms. It offers to connect one when there is none. */
-export function SendButton({ waiting, children, className = "button", disabled, ...rest }: SendButtonProps) {
-  const { account } = useWallet();
+export function SendButton({ waiting, children, className = "button", disabled, onClick, ...rest }: SendButtonProps) {
+  const { account, connect } = useWallet();
+  // Without a wallet, connecting is possible before the form is filled in.
+  const press = disabled && !account ? () => void connect() : onClick;
   return (
-    <button type="button" {...rest} className={className} disabled={disabled || waiting} aria-busy={waiting}>
+    <button type="button" {...rest} className={className} disabled={waiting || (disabled && account !== null)} aria-busy={waiting} onClick={press}>
       {waiting ? <><Spinner /> Check your wallet</> : account ? children : <><Wallet size={18} /> Connect wallet</>}
     </button>
   );

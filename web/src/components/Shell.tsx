@@ -1,7 +1,7 @@
 /** What surrounds every page: header, notices, footer, toasts. */
 
 import { copyToClipboard, shortAddress, useToasts, useWallet } from "@xian-tech/web-kit";
-import { AlertTriangle, ChartNoAxesColumn, CheckCircle2, Gavel, LogOut, Moon, Search, Sun, Tag, Wallet, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ChartNoAxesColumn, CheckCircle2, Gavel, HandCoins, LogOut, Moon, Search, Sun, Tag, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router-dom";
 
@@ -34,6 +34,7 @@ const PAGES: { to: string; text: string; icon: LucideIcon }[] = [
   { to: "/", text: "Find a name", icon: Search },
   { to: "/my-names", text: "My names", icon: Tag },
   { to: "/name-auctions", text: "Auctions", icon: Gavel },
+  { to: "/name-offers", text: "Offers", icon: HandCoins },
   { to: "/name-statistics", text: "Statistics", icon: ChartNoAxesColumn }
 ];
 

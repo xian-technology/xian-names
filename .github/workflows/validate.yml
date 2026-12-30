@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-js
-          ref: f522aa417012dad87af47f644e9d305ceaed2998
+          ref: b42b111fb0cafc4ca583e061e1371c7dde9fc9d5
           path: xian-js
 
       - name: Set up Node.js
@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-configs
-          ref: 97e4ca4bc018e86738ab04411b418c94ebfd45c8
+          ref: 9fcd28d2269b129e18c49db301c3c41fd820d1c0
           path: xian-configs
 
       - name: Check out xian-py

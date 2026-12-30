@@ -490,7 +490,7 @@ wheels = [
 
 [[package]]
 name = "xian-names"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "xian-tech-contracting" },

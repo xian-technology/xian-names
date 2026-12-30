@@ -11,6 +11,8 @@ contract of `xian-configs` as the clock.
   registry: buying, prices, XSC-0006, setup and time
 - `test_name_auctions.py` tests the auctions. One test plays at random and checks after
   every step that no money and no name is lost.
+- `test_name_offers.py` tests the offers, also with random play
+- `market.py` has a registry with names, buyers with money and a clock for both
 - `test_bundle.py` compares the hashes in `contract-bundle.json`
 - `conftest.py` loads contracts and moves the clock
 

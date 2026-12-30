@@ -1,96 +1,11 @@
 """An auction holds the name and the highest bid until everybody got what is theirs."""
 
 import random
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
-from conftest import checkpoint_time, contract_source, deploy_time_checkpoints
-from contracting.local import ContractingClient
-from test_nameservice import TOKEN_CODE
+from market import AUCTIONS, BOB, CAROL, DAY, SELLER, START, STRANGER
 from xian_runtime_types.time import Datetime
-
-AUCTIONS = "con_name_auctions"
-SELLER, BOB, CAROL, STRANGER = (letter * 64 for letter in "abcd")
-START = datetime(2027, 1, 1)
-DAY = 24 * 60
-
-
-class Market:
-    """`wait` starts a new block; calls run in the current one."""
-
-    def __init__(self, client):
-        self.client = client
-        self.height, self.time = 100, START
-        deploy_time_checkpoints(client)
-        client.submit(TOKEN_CODE, name="currency")
-        client.submit(
-            contract_source("con_nameservice"),
-            name="con_nameservice",
-            constructor_args={"price": 1, "price_forever": 20, "registration_open": True},
-        )
-        client.submit(contract_source(AUCTIONS), name=AUCTIONS)
-        self.names("set_contract_allowlist", "sys", contracts=[AUCTIONS])
-        for account in (SELLER, BOB, CAROL):
-            self.call("currency", "transfer", "sys", amount=1000, to=account)
-        for name, forever in (("gold", True), ("silver", False)):
-            self.names("mint_name", SELLER, name=name, forever=forever)
-        self.wait()
-
-    @property
-    def environment(self):
-        t = self.time
-        now = Datetime(t.year, t.month, t.day, t.hour, t.minute, t.second)
-        return {"block_num": self.height, "now": now}
-
-    def wait(self, minutes=0):
-        self.height += 1
-        self.time += timedelta(minutes=minutes)
-        now = self.environment["now"]
-        checkpoint_time(self.client, height=self.height, now=now)
-
-    def call(self, contract, function, signer=STRANGER, /, **kwargs):
-        proxy = self.client.get_contract_proxy(contract)
-        return getattr(proxy, function)(signer=signer, environment=self.environment, **kwargs)
-
-    def names(self, function, signer=STRANGER, /, **kwargs):
-        return self.call("con_nameservice", function, signer, **kwargs)
-
-    def auction(self, function, signer=STRANGER, /, **kwargs):
-        return self.call(AUCTIONS, function, signer, **kwargs)
-
-    def events(self, function, signer=STRANGER, /, **kwargs):
-        output = self.auction(function, signer, return_full_output=True, **kwargs)
-        assert output["status_code"] == 0, output["result"]
-        return [
-            (event["event"], event["data_indexed"] | event["data"])
-            for event in output["events"]
-            if event["contract"] == AUCTIONS
-        ]
-
-    def start(self, name="gold", price=100, days=1, signer=SELLER):
-        self.names("approve", signer, name=name, to=AUCTIONS)
-        self.auction("start_auction", signer, name=name, price=price, days=days)
-        self.wait()
-
-    def bid(self, amount, signer=BOB, name="gold"):
-        self.auction("bid", signer, name=name, amount=amount)
-        self.wait()
-
-    def get(self, name="gold"):
-        return self.auction("get_auction", name=name)
-
-    def owner(self, name="gold"):
-        return self.names("owner_of", name=name)
-
-    def balance(self, account):
-        return self.call("currency", "balance_of", address=account)
-
-
-@pytest.fixture
-def market(tmp_path):
-    client = ContractingClient(storage_home=tmp_path)
-    yield Market(client)
-    client.close()
 
 
 def time(minutes):
@@ -203,7 +118,7 @@ def test_after_a_halt_a_bid_counts_from_the_time_of_the_next_block(market):
 
 
 def test_a_new_auction_has_no_end_until_its_clock_starts(market):
-    market.names("approve", SELLER, name="gold", to=AUCTIONS)
+    market.approve("gold", SELLER, AUCTIONS)
     market.auction("start_auction", SELLER, name="gold", price=100, days=2)
     assert market.get()["ends_at"] is None
     market.wait(30)
@@ -258,7 +173,7 @@ def test_the_name_must_outlast_the_auction_by_a_month(market):
 
 def test_a_name_just_registered_waits_for_its_start(market):
     market.names("mint_name", SELLER, name="fresh")
-    market.names("approve", SELLER, name="fresh", to=AUCTIONS)
+    market.approve("fresh", SELLER, AUCTIONS)
     with pytest.raises(AssertionError, match="next block"):
         market.auction("start_auction", SELLER, name="fresh", price=1, days=1)
 
@@ -296,22 +211,22 @@ def test_actions_need_an_auction(market):
 
 
 def test_events_tell_the_whole_story(market):
-    market.names("approve", SELLER, name="gold", to=AUCTIONS)
-    assert market.events("start_auction", SELLER, name="Gold", price=100, days=3) == [
+    market.approve("gold", SELLER, AUCTIONS)
+    assert market.events(AUCTIONS, "start_auction", SELLER, name="Gold", price=100, days=3) == [
         ("AuctionStarted", {"name": "gold", "seller": SELLER, "price": 100, "days": 3})
     ]
     market.wait()
-    assert market.events("bid", BOB, name="Gold", amount=100) == [
+    assert market.events(AUCTIONS, "bid", BOB, name="Gold", amount=100) == [
         ("BidPlaced", {"name": "gold", "bidder": BOB, "amount": 100})
     ]
     market.wait()
     market.wait(3 * DAY)
-    assert market.events("settle", name="gold") == [
+    assert market.events(AUCTIONS, "settle", name="gold") == [
         ("NameSold", {"name": "gold", "seller": SELLER, "buyer": BOB, "price": 100})
     ]
     market.wait()
     market.start("silver")
-    assert market.events("cancel", SELLER, name="silver") == [
+    assert market.events(AUCTIONS, "cancel", SELLER, name="silver") == [
         ("AuctionEnded", {"name": "silver", "seller": SELLER})
     ]
 
@@ -370,7 +285,16 @@ def test_a_running_auction_ends_even_if_the_manager_closes_everything(market):
     market.wait(2 * DAY)
     market.auction("settle", name="gold")
     assert market.owner() == BOB
-    market.names("approve", BOB, name="gold", to=AUCTIONS)
+    market.approve("gold", BOB, AUCTIONS)
     with pytest.raises(AssertionError, match="not allowed"):
         market.auction("start_auction", BOB, name="gold", price=1, days=1)
     assert market.owner() == BOB
+
+
+def test_nobody_else_can_put_the_name_into_the_contract(market):
+    """Without an auction, nothing would ever give it back."""
+    market.approve("gold", SELLER, AUCTIONS)
+    with pytest.raises(AssertionError, match="fetches the name itself"):
+        market.names("transfer_from", STRANGER, name="gold", to=AUCTIONS, main_account=SELLER)
+    market.start()
+    assert market.get()["seller"] == SELLER

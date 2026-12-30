@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 `xian-names` gives accounts on Xian a name, so that people can pay `mila` instead of an
-address with 64 characters. It contains the registry of names, the auctions in which
-names are sold, and the website for both.
+address with 64 characters. It contains the registry of names, the auctions and
+offers with which names are sold, and the website for all of it.
 
 The registry implements
 [XSC-006](https://github.com/xian-technology/xian-xips/tree/main/XSC006_name_resolution),
@@ -18,9 +18,10 @@ so wallets, explorers and bots find names the same way. The
 flowchart LR
   Account -->|buy, renew, give away, page| Registry["con_nameservice"]
   Account -->|start, bid, finish| Auctions["con_name_auctions"]
-  Auctions -->|holds and delivers the name| Registry
+  Account -->|offer, accept, take back| Offers["con_name_offers"]
+  Auctions & Offers -->|deliver the name| Registry
   Wallets["wallets, explorers, bots"] -->|name to account| Registry
-  Website -->|reads| Registry & Auctions
+  Website -->|reads| Registry & Auctions & Offers
   Website -->|who has what, who paid what| Index["events in the index of a node"]
 ```
 
@@ -30,6 +31,8 @@ flowchart LR
    main name of the account, renew it or give it away.
 3. **Sell.** The owner puts the name into an auction. The contract holds the name and the
    highest bid, and returns a bid at once when somebody bids more.
+4. **Ask.** Anybody can offer XIAN for a name that somebody else has. The contract holds the
+   money until the owner accepts or the buyer takes it back.
 
 [contracts/README.md](contracts/README.md) has all functions, rules and costs.
 
@@ -40,10 +43,10 @@ design or depend on the network:
 
 - The registry has a manager, who sets the prices, opens and closes the sale, and
   receives the payments. The manager cannot take a name away.
-- The auctions have no owner and no fee. They work only while the registry allows
-  them, and its manager can stop new ones.
+- Auctions and offers have no owner and no fee. They work only while the registry allows
+  them, and its manager can stop new sales. Bids and offers can still be paid back.
 - A name does not prove who somebody is. It shows who bought it first.
-- Statistics, auction lists and the history of a name need a node with an index (BDS).
+- Statistics, the lists of auctions and offers, and the history of a name need a node with an index (BDS).
   Without one the site still sells and shows names. It reads up to 20,000 events of each
   kind and says when there are more.
 
@@ -74,7 +77,7 @@ uv run pytest -q
 ## Installing the Contracts
 
 Networks created with [`xian-configs`](https://github.com/xian-technology/xian-configs)
-have both contracts in their genesis block, and the registry allows the auctions there.
+have all three contracts in their genesis block, and the registry allows the other two there.
 This installs them on a chain that lacks them:
 
 ```bash
@@ -82,8 +85,8 @@ export XIAN_WALLET_PRIVATE_KEY=...   # pays for it
 uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
 ```
 
-The manager of a registry installed that way adds `--allow-auctions` to let the auctions
-hold names. Without that the site offers no auctions. On a network that wants accounts with
+The manager of a registry installed that way adds `--allow-market` to let auctions and
+offers hold names. Without that the site shows neither. On a network that wants accounts with
 recovery keys, set `XIAN_ACTIVE_BACKUP_FILE`, `XIAN_BACKUP_PASSWORD` and `XIAN_CHAIN_ID` in
 place of the key.
 
@@ -91,10 +94,12 @@ place of the key.
 
 - **Find a name** says while you type if a name is free, and sells it. Below stand open
   auctions and the newest names.
-- **The page of a name** shows its picture, text and website, sends XIAN to its account
-  and tells what happened to it. Its owner changes everything here.
+- **The page of a name** shows its picture, text and website, sends XIAN to its account,
+  takes offers and tells what happened to it. Its owner changes everything here.
 - **My names** lists the names of the connected account and when they end.
 - **Auctions** lists the open ones.
+- **Offers** lists what people would pay for names of others, and finds an offer by its name or
+  buyer. Owners accept one on the page of their name.
 - **Statistics** draws how many names were bought and what was paid over time, how long names
   are and when they end. It shows who has the most names, who paid the most, the newest names,
   those that end soon and the highest prices. Every account has a page with its names, what it
@@ -160,7 +165,7 @@ The website reads these variables when it is built:
 
 ## Key Directories
 
-- `contracts/` — the registry and the auctions
+- `contracts/` — the registry, the auctions and the offers
 - `contract-bundle.json` — the contracts with their hashes, for other tools
 - `scripts/` — rebuild the hashes and install the contracts
 - `web/` — the website; run all `npm` commands here

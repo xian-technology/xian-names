@@ -1,13 +1,14 @@
+import { NAME_AUCTIONS } from "@xian-tech/client";
 import { Link } from "react-router-dom";
 
 import { Account, Empty, Loading } from "../components/parts";
 import { Tile } from "../components/Tile";
-import { useAuctions, useHasAuctions, useNow, useTitle } from "../lib/hooks";
+import { useAllowed, useAuctions, useNow, useTitle } from "../lib/hooks";
 import { duration, xian } from "../lib/text";
 
 export default function Auctions() {
   useTitle("Auctions");
-  const allowed = useHasAuctions();
+  const allowed = useAllowed(NAME_AUCTIONS);
   const { data, error, refetch } = useAuctions();
   const now = useNow();
   return (

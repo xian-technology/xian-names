@@ -5,6 +5,7 @@ import { useLocation, useParams } from "react-router-dom";
 
 import { AuctionAside, AuctionStory } from "../components/Auction";
 import { Buy } from "../components/Buy";
+import { MakeOffer, OffersFor } from "../components/Offers";
 import { OwnerSettings } from "../components/OwnerSettings";
 import { Account, BackLink, CopyButton, Loading, Missing, SendButton, TextField } from "../components/parts";
 import { Stamp } from "../components/motion";
@@ -71,10 +72,11 @@ function Taken({ info, own }: { info: NameInfo; own: boolean }) {
         {auction ? <AuctionStory name={name} />
           : about ? <p className="about">{about}</p>
             : empty && <p className="muted">{own ? "Your page is still empty. Add a picture, a few words or your website." : "The owner has not added anything yet."}</p>}
-        {own && <OwnerSettings info={info} />}
+        {own && <><OffersFor info={info} own /><OwnerSettings info={info} /></>}
+        {!own && !auction && <OffersFor info={info} own={false} />}
         <History name={name} />
       </div>
-      {!own && <aside className="first">{auction ? <AuctionAside auction={auction} /> : <Pay name={name} owner={info.owner!} />}</aside>}
+      {!own && <aside className="first">{auction ? <AuctionAside auction={auction} /> : <><Pay name={name} owner={info.owner!} /><MakeOffer name={name} /></>}</aside>}
     </div>
   );
 }

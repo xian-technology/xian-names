@@ -1,8 +1,8 @@
 /** Everything the site reads from the node. */
 
 import {
-  accountName, avatarImage, fixedValueText, NAME_AUCTIONS, NAME_REGISTRY, nameAuction, nameAuctions, nameExpiry, nameHistory, nameOffer,
-  nameRecords, nameStatistics, ownedNames, ownedPictures, resolveName, XianClient, type HeldName, type NameAuction, type NameLookupClient, type NameOffer
+  accountName, avatarImage, fixedValueText, NAME_AUCTIONS, NAME_OFFERS, NAME_REGISTRY, nameAuction, nameAuctions, nameExpiry, nameHistory, nameOffer,
+  nameRecords, nameStatistics, offersToBuy, ownedNames, ownedPictures, resolveName, XianClient, type HeldName, type NameAuction, type NameLookupClient, type NameOffer
 } from "@xian-tech/client";
 import { createXianRpcStore } from "@xian-tech/web-kit";
 
@@ -98,9 +98,9 @@ export async function getOffer(account: string | null): Promise<NameOffer> {
   return offer;
 }
 
-/** What an auction bid may already cost the account. */
-export async function getBidApproval(account: string): Promise<string> {
-  const approved = await getClient().getState("currency", "approvals", [account, NAME_AUCTIONS]);
+/** How much a contract may already take from the account. */
+export async function getApproval(account: string, contract: string): Promise<string> {
+  const approved = await getClient().getState("currency", "approvals", [account, contract]);
   return fixedValueText(approved) ?? String(approved ?? 0);
 }
 
@@ -109,10 +109,16 @@ export async function getBalance(account: string): Promise<string> {
   return fixedValueText(balance) ?? String(balance);
 }
 
-/** Whether the registry lets the auctions hold names. */
-export async function hasAuctions(): Promise<boolean> {
+/** Whether the registry lets a contract sell names. */
+export async function isAllowed(contract: string): Promise<boolean> {
   const allowed = await getClient().getState(NAME_REGISTRY, "contracts_allowlist");
-  return Array.isArray(allowed) && allowed.includes(NAME_AUCTIONS);
+  return Array.isArray(allowed) && allowed.includes(contract);
+}
+
+/** The whole XIAN an account offers for a name right now, 0 without an offer. */
+export async function getOffered(account: string, name: string): Promise<bigint> {
+  const amount = await getClient().getState(NAME_OFFERS, "offers", [name, account]);
+  return BigInt(String(amount ?? 0));
 }
 
 export const getOwnedNames = (account: string) => ownedNames(indexed(), account);
@@ -124,6 +130,7 @@ export async function getNewestNames(): Promise<string[]> {
   const events = await getClient().listEvents(NAME_REGISTRY, "NameRegistered", { limit: 12 });
   return [...new Set(events.flatMap(({ dataIndexed }) => (typeof dataIndexed?.name === "string" ? [dataIndexed.name] : [])))];
 }
+export const getOffers = (name?: string) => offersToBuy(indexed(), name);
 export const getAuctions = () => nameAuctions(indexed());
 export const getAccountName = (account: string) => accountName(lookups, account);
 export const getAccount = (name: string) => resolveName(lookups, name);

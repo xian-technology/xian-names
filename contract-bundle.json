@@ -3,8 +3,8 @@
   "schema_version": 1,
   "name": "xian-names",
   "display_name": "Xian Names",
-  "version": "0.7.0",
-  "description": "Names for accounts, for a period or forever, and auctions of them. Requires canonical time_checkpoints v1 and its node keeper.",
+  "version": "0.8.0",
+  "description": "Names for accounts, for a period or forever, auctions of them and offers to buy them. Requires canonical time_checkpoints v1 and its node keeper.",
   "source": {
     "repo": "https://github.com/xian-technology/xian-names",
     "snapshot_policy": "Contracts are owned by xian-names."
@@ -14,7 +14,7 @@
       "name": "con_nameservice",
       "role": "registry",
       "path": "contracts/con_nameservice.py",
-      "sha256": "f1320524ce632ab10efc6cb9bb403b43e398dd56639013a72714a2dd0250a2d4",
+      "sha256": "df7348a1801b8999bdc174bdcf8af2a5e7a00599d7aa5702c8350689e386e2c0",
       "deploy_order": 10,
       "metadata": {
         "platform_dependencies": [
@@ -41,6 +41,22 @@
           }
         ]
       }
+    },
+    {
+      "name": "con_name_offers",
+      "role": "offers",
+      "path": "contracts/con_name_offers.py",
+      "sha256": "0118600fe639a45fd5b27a8ffa2d13d4191be7cc76143c61a54d7b9759fa1f83",
+      "deploy_order": 30,
+      "metadata": {
+        "platform_dependencies": [
+          {
+            "contract": "time_checkpoints",
+            "protocol_version": 1,
+            "keeper_required": true
+          }
+        ]
+      }
     }
   ],
   "recipes": [
@@ -52,11 +68,12 @@
       ]
     },
     {
-      "name": "names-with-auctions",
-      "description": "The registry and auctions. The registry's manager must allow con_name_auctions.",
+      "name": "names-with-market",
+      "description": "The registry, auctions and offers. The registry's manager must allow con_name_auctions and con_name_offers.",
       "contracts": [
         "con_nameservice",
-        "con_name_auctions"
+        "con_name_auctions",
+        "con_name_offers"
       ]
     }
   ]

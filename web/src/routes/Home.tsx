@@ -1,3 +1,4 @@
+import { NAME_OFFERS } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { ArrowUp, Check, IdCard, Search, WalletCards } from "lucide-react";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { useWords } from "../components/motion";
 import { Loading } from "../components/parts";
 import { Tile } from "../components/Tile";
 import { addressOf, hostText } from "../lib/address";
-import { useAuctions, useName, useNewestNames, useNow, useOffer, useSettled, useTitle } from "../lib/hooks";
+import { useAllowed, useAuctions, useName, useNewestNames, useNow, useOffer, useSettled, useTitle } from "../lib/hooks";
 import { dateText, duration, nameProblem, parseAddress, periodText, typedName, xian } from "../lib/text";
 
 const EXAMPLE = "7613d1dfac6e8c1e0e008f2e1fc080789ec980ad87527ffb8fd24b48d4cab36a";
@@ -62,6 +63,7 @@ function Answer({ typed, account }: { typed: string; account: string | null }) {
   const problem = nameProblem(text);
   const name = problem ? null : typedName(text);
   const { data, error, refetch } = useName(name);
+  const { data: offers } = useAllowed(NAME_OFFERS);
   const navigate = useNavigate();
 
   if (address) return <p>This is an address. <Link className="more" to={`/holder/${address}`}>See its names</Link></p>;
@@ -81,7 +83,7 @@ function Answer({ typed, account }: { typed: string; account: string | null }) {
     <div className="panel offer">
       <header><h2>{name}</h2><span className="status taken">{own ? "Yours" : data.auction ? "In an auction" : "Taken"}</span></header>
       <div className="buy">
-        <Link className="button ghost" to={`/${name}`} viewTransition>{own ? "Manage" : data.auction ? "Go to the auction" : `Open the page of ${name}`}</Link>
+        <Link className="button ghost" to={`/${name}`} viewTransition>{own ? "Manage" : data.auction ? "Go to the auction" : offers ? "Send XIAN or make an offer" : "Send XIAN"}</Link>
         {!own && !data.auction && (
           <p className="hint">
             {data.expires instanceof Date ? `It becomes free on ${dateText(data.expires)}, unless its owner renews it.` : data.expires === "forever" ? "Its owner has it forever." : ""}
@@ -102,20 +104,19 @@ function Prices() {
   );
 }
 
-/** What somebody sees who pays this name. A picture, so it is not read out. */
+/** What somebody sees who paid this name. A picture, so it is not read out and has no button. */
 function WalletPreview({ name, address }: { name: string; address: string }) {
   return (
     <div className="preview" aria-hidden="true">
       <div className="panel">
         <p className="small muted">In the wallet of a friend</p>
-        <p className="title">Send XIAN</p>
+        <p className="title">25 XIAN sent</p>
         <div className="to">
           <Tile key={name} name={name} />
           <div><b>{name}</b><code>{address.slice(0, 10)}…{address.slice(-8)}</code></div>
           <Check size={20} />
         </div>
-        <div className="sum"><span>Amount</span><span><b>25</b> XIAN</span></div>
-        <span className="button compact wide">Send to {name}</span>
+        <div className="sum"><span>Status</span><span className="status good">Arrived</span></div>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 from contracting import constants
+from contracting.local import ContractingClient
 from xian_runtime_types.time import Datetime
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,3 +39,12 @@ def checkpoint_time(client, *, height, now):
     return client.get_contract_proxy("time_checkpoints").process_time_anchors(
         signer="__time_checkpoints__", environment={"block_num": height, "now": now}
     )
+
+
+@pytest.fixture
+def market(tmp_path):
+    from market import Market
+
+    client = ContractingClient(storage_home=tmp_path)
+    yield Market(client)
+    client.close()

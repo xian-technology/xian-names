@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xian-names"
-version = "0.7.0"
+version = "0.8.0"
 description = "Xian Names: contracts for names of accounts and for auctions of them, and the website."
 readme = "README.md"
 license = "MIT"

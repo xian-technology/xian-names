@@ -1,10 +1,11 @@
+import type { OfferToBuy } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { Link } from "react-router-dom";
 
 import { ConnectFirst, Empty, Loading, Notice } from "../components/parts";
 import { Tile } from "../components/Tile";
-import { useAuctions, useNow, useOwnedNames, useTitle } from "../lib/hooks";
-import { dateText, duration, endsSoon, xian } from "../lib/text";
+import { useAuctions, useNow, useOffers, useOwnedNames, useTitle } from "../lib/hooks";
+import { dateText, duration, endsSoon, plural, xian } from "../lib/text";
 
 export default function MyNames() {
   useTitle("My names");
@@ -20,6 +21,7 @@ export default function MyNames() {
 function Names({ account }: { account: string }) {
   const { data, error, refetch } = useOwnedNames(account);
   const { data: running } = useAuctions();
+  const { data: offered } = useOffers();
   const now = useNow();
   if (!data) return <Loading error={error} retry={() => void refetch()} />;
   const auctions = running?.auctions.filter(({ seller, bidder }) => seller === account || bidder === account) ?? [];
@@ -41,6 +43,7 @@ function Names({ account }: { account: string }) {
                       <p>
                         {primary && "Main name · "}
                         {soon ? <span className="status needs-you">Ends in {duration((expires as Date).getTime() - now)}</span> : lease(expires)}
+                        {offerNote(offered?.offers.filter((offer) => offer.name === name))}
                       </p>
                     </div>
                     <div className="actions"><Link className={`button compact${soon ? "" : " ghost"}`} to={`/${name}`} viewTransition>{soon ? "Renew" : "Manage"}</Link></div>
@@ -63,6 +66,12 @@ function Names({ account }: { account: string }) {
         )}
     </>
   );
+}
+
+function offerNote(offers: OfferToBuy[] = []): string {
+  if (!offers.length) return "";
+  const highest = offers.reduce((most, { amount }) => (amount > most ? amount : most), 0n);
+  return ` · ${plural(offers.length, "offer")}, up to ${xian(highest)}`;
 }
 
 function lease(expires: Date | "forever" | null): string {

@@ -24,7 +24,11 @@ export const useStatistics = () => useRead(["statistics"], chain.getStatistics, 
 export const useHistory = (name: string) => useRead(["history", name], () => chain.getHistory(name));
 export const useAuctions = () => useRead(["auctions"], chain.getAuctions, { refetchInterval: 15_000 });
 export const useNewestNames = () => useRead(["newest"], chain.getNewestNames, { refetchInterval: 30_000 });
-export const useHasAuctions = () => useRead(["has auctions"], chain.hasAuctions);
+export const useAllowed = (contract: string) => useRead(["allowed", contract], () => chain.isAllowed(contract));
+/** The open offers for all names or for one, the newest first. */
+export const useOffers = (name?: string) => useRead(["offers", name], () => chain.getOffers(name), { refetchInterval: 15_000 });
+export const useOwnOffer = (account: string | null, name: string) =>
+  useRead(["own offer", account, name], () => chain.getOffered(account!, name), { enabled: account !== null });
 export const useAccountName = (account: string | null) =>
   useRead(["account name", account], () => chain.getAccountName(account!), { enabled: account !== null, staleTime: 60_000 });
 export const useAccountOf = (name: string | null) =>

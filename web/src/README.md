@@ -9,7 +9,7 @@ The website: React and TypeScript, plain CSS, no server of its own.
 - `main.tsx` starts the site; `pages.tsx` lists every page and its address.
 - `routes/` has one file per page. `Address.tsx` is what a name shows at its own address.
 - `components/` has the shared parts. `parts.tsx` holds the small ones, `Buy.tsx` the
-  purchase and renewal, `Auction.tsx` a running auction, `OwnerSettings.tsx` what an owner
+  purchase and renewal, `Auction.tsx` a running auction, `Offers.tsx` offers for a name, `OwnerSettings.tsx` what an owner
   can change, `Tile.tsx` the picture of a name, `Shell.tsx` what surrounds each page,
   `charts.tsx` the charts and `motion.tsx` what moves.
 - `lib/` has everything without markup:

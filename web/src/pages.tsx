@@ -11,6 +11,7 @@ import Holder from "./routes/Holder";
 import Home from "./routes/Home";
 import MyNames from "./routes/MyNames";
 import NamePage from "./routes/Name";
+import Offers from "./routes/Offers";
 import Statistics from "./routes/Statistics";
 
 function Broken() {
@@ -34,6 +35,7 @@ const routes: RouteObject[] = [{
       { path: "/", element: <Home /> },
       { path: "/my-names", element: <MyNames /> },
       { path: "/name-auctions", element: <Auctions /> },
+      { path: "/name-offers", element: <Offers /> },
       { path: "/name-statistics", element: <Statistics /> },
       { path: "/holder/:address", element: <Holder /> },
       { path: "/:name", element: <NamePage /> },

@@ -3,17 +3,18 @@
 ## Purpose
 
 `con_nameservice.py` is the registry: it sells names and says which account a name stands
-for. `con_name_auctions.py` sells a name of an account to the highest bidder. The registry
-works without the auctions.
+for. `con_name_auctions.py` sells a name of an account to the highest bidder.
+`con_name_offers.py` holds what accounts offer for names of others. The registry works
+without both.
 
 After any change run `uv run python scripts/update_bundle.py`. It writes the hashes into
 `contract-bundle.json`; the tests fail when they are out of date. `xian-configs` deploys
-`con_nameservice` in the genesis block and pins its hash. After a change to it, run
+the contracts in the genesis block and pins their hashes. After a change, run
 `python3 scripts/sync-product-contracts.py` in `../xian-configs`.
 
 ## Required Platform Service
 
-Both contracts need the system contract `time_checkpoints`, protocol version 1, and a node
+The registry and the auctions need the system contract `time_checkpoints`, protocol version 1, and a node
 that keeps it. The first block after a halt can still carry the old time. So a paid period
 and an auction start with the block after the transaction, whose time is right. Tests
 drive the service themselves.
@@ -29,7 +30,7 @@ which wallets, bots and explorers use to look up names.
 | `price` | `1` | the whole-token price of a registration period |
 | `price_forever` | `20` | the whole-token price of a name that never ends |
 | `registration_open` | `False` | whether names can be registered right away |
-| `allowed_contracts` | none | the contracts that may register names and deliver approved ones, such as `con_name_auctions` |
+| `allowed_contracts` | none | the contracts that may register names and deliver approved ones, such as `con_name_auctions` and `con_name_offers` |
 
 A genesis block deploys contracts as `sys`, an account nobody can sign for, so
 `manager_account` is required there.
@@ -112,7 +113,8 @@ makes its statistics.
   register a name or deliver an approved transfer. The prefix applies to the
   start of the caller name. Existing ownership and approval checks still apply.
 - An approval allows delivery to one recipient. Any permitted caller can perform
-  that delivery, but not to another recipient.
+  that delivery, but not to another recipient. Only a contract itself can fetch a
+  name approved for it: put there by a stranger, the name would be stuck.
 
 ## Auctions
 
@@ -149,3 +151,30 @@ Before an auction, the owner approves the name for `con_name_auctions` with the 
 Events: `AuctionStarted` (`name`, `seller`, `price`, `days`), `BidPlaced` (`name`, `bidder`,
 `amount`), `NameSold` (`name`, `seller`, `buyer`, `price`) and `AuctionEnded` (`name`,
 `seller`) for an auction without a sale.
+
+## Offers
+
+| Function | Who | Effect |
+| --- | --- | --- |
+| `make_offer(name, amount)` | everyone but the owner | takes whole XIAN, and first pays back the caller's earlier offer for this name |
+| `withdraw(name)` | the buyer, at any time | pays the offer back |
+| `accept(name, buyer, amount)` | owner | gives the name to the buyer and the money to the owner |
+
+Before an offer, the buyer approves the amount in `currency`. Before accepting one, the owner
+approves the name for `con_name_offers` with the registry's `approve`. The state
+`offers[name, buyer]` is the amount of an open offer.
+
+- **The contract holds the money,** so every open offer can be paid.
+- **The owner gets what they saw.** `accept` names the amount and fails if the buyer has
+  changed the offer since then.
+- **An offer is for the name, whoever has it.** It stays open when the name gets another
+  owner, who can accept it too. It has no end; the buyer can take it back at any time, also
+  after the name expired.
+- **A buyer gets at least 30 days.** A name bought for a period must be valid that long when
+  its owner accepts.
+- **There is no owner, no fee and no upgrade function.** If the manager of the registry takes
+  the permission back, nobody can accept any more, but every buyer gets the money back.
+- **The page of the name is emptied,** as with every change of owner.
+
+Events: `OfferMade` (`name`, `buyer`, `amount`), `OfferWithdrawn` (`name`, `buyer`) and
+`NameSold` (`name`, `seller`, `buyer`, `price`).
