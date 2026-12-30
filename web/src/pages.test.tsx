@@ -1,0 +1,406 @@
+/** The pages as a visitor sees them. Only the node and the wallet are stand-ins. */
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ToastProvider } from "@xian-tech/web-kit";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { routes } from "./pages";
+
+const ALICE = "a".repeat(64);
+const BOB = "b".repeat(64);
+const CAROL = "c".repeat(64);
+const AUCTIONS = "con_name_auctions";
+const DAY = 86_400_000;
+
+interface StoredName { owner: string; expires?: string | null; records?: Record<string, unknown> }
+
+const wallet = vi.hoisted(() => ({
+  account: null as string | null, status: "ready", error: null as string | null, connect: vi.fn(), sent: [] as Record<string, any>[], refuses: false
+}));
+const node = vi.hoisted(() => ({
+  names: {} as Record<string, StoredName>,
+  primary: {} as Record<string, string>,
+  auctions: {} as Record<string, object>,
+  state: {} as Record<string, unknown>,
+  events: [] as object[],
+  index: true,
+  wouldFail: null as string | null,
+  asking: 0,
+  most: 0
+}));
+
+vi.mock("@xian-tech/client", async (original) => ({
+  ...(await original<object>()),
+  XianClient: class {
+    async call({ function: method, kwargs }: { function: string; kwargs: { name: string; address: string } }) {
+      node.most = Math.max(node.most, ++node.asking);
+      await Promise.resolve();
+      node.asking--;
+      const name = node.names[kwargs.name];
+      switch (method) {
+        case "resolve": return name?.owner ?? null;
+        case "expiry_of": return name?.expires ?? null;
+        case "get_records": return name?.records ?? {};
+        case "primary_name": return node.primary[kwargs.address] ?? null;
+        case "get_auction": return node.auctions[kwargs.name] ?? null;
+      }
+      throw new Error(`No answer for ${method}`);
+    }
+    async getContractMethods(contract: string) { return contract === "currency" || contract === "con_nameservice" ? [{ name: "transfer" }] : []; }
+    async getState(contract: string, variable: string, keys: string[] = []) { return node.state[[contract, variable, ...keys].join(".")] ?? null; }
+    async getBalance() { return node.state.balance; }
+    async getEventPage(contract: string, event: string, filters: Record<string, string>) {
+      if (!node.index) throw new Error("BDS service is not initialized");
+      return {
+        items: node.events.map((entry, id) => ({ id: id + 1, ...entry }) as any).filter((entry) => entry.contract === contract && entry.event === event
+          && Object.entries(filters).every(([key, value]) => entry.dataIndexed[key] === value)),
+        scannedId: 0, full: false
+      };
+    }
+    async getRecentEvents() { return { items: [] }; }
+    async listTxsBySender() { return []; }
+    async getChainId() { return "xian-test"; }
+    async getNonce() { return 4; }
+    async estimateChi() { return { estimated: 1000, simulation: node.wouldFail ? { status: 1, result: node.wouldFail } : { status: 0, result: "None" } }; }
+  }
+}));
+vi.mock("@xian-tech/web-kit", async (original) => ({
+  ...(await original<object>()),
+  useWallet: () => ({ ...wallet, connecting: false, disconnect: vi.fn(), chainId: "xian-test" }),
+  sendCall: async (call: Record<string, unknown>) => {
+    if (wallet.refuses) throw new Error("User rejected the request");
+    wallet.sent.push(call);
+    return { submitted: true, accepted: true, finalized: true, receipt: { success: true } };
+  }
+}));
+
+const registry = (event: string, dataIndexed: object, data: object = {}, at = "2026-12-01T00:00:00Z") =>
+  ({ contract: "con_nameservice", event, dataIndexed, data, createdAt: at, txHash: "x" });
+const auctionEvent = (event: string, dataIndexed: object, data: object = {}) =>
+  ({ contract: AUCTIONS, event, dataIndexed, data, createdAt: "2026-12-02T00:00:00Z", txHash: "x" });
+const chainTime = (offset: number) => new Date(Date.now() + offset).toISOString().slice(0, 19).replace("T", " ");
+const running = (changes: object = {}) => ({
+  seller: ALICE, price: 100, bidder: BOB, amount: 120, minimum_bid: 126, ends_at: chainTime(2 * DAY), ended: false, ...changes
+});
+const sent = () => wallet.sent.map(({ contract, function: method, kwargs }) => [contract, method, kwargs]);
+
+function open(path: string) {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<QueryClientProvider client={queries}><ToastProvider><RouterProvider router={router} /></ToastProvider></QueryClientProvider>);
+  return router;
+}
+const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+const type = async (label: string, value: string) => {
+  const field = await screen.findByLabelText(label);
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+};
+
+beforeEach(() => {
+  // jsdom has no dialogs yet.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  window.scrollTo = vi.fn() as never;
+  Object.assign(wallet, { account: ALICE, status: "ready", error: null, sent: [], refuses: false });
+  wallet.connect.mockReset();
+  Object.assign(node, {
+    names: {}, primary: {}, auctions: {}, events: [], index: true, wouldFail: null, asking: 0, most: 0,
+    state: {
+      "con_nameservice.enabled": true, "con_nameservice.mint_price": 500, "con_nameservice.forever_price": 10000,
+      "con_nameservice.registration_period": 365, "con_nameservice.contracts_allowlist": [AUCTIONS], balance: 20000
+    }
+  });
+});
+afterEach(cleanup);
+
+it("sells a free name in two steps and opens its page", async () => {
+  const router = open("/");
+  await type("Find a name", " @Mila");
+  await screen.findByText("Free");
+  await press("Buy for 500 XIAN");
+  await waitFor(() => expect(router.state.location.pathname).toBe("/mila"));
+  expect(sent()).toEqual([
+    ["currency", "approve", { amount: { __fixed__: "500" }, to: "con_nameservice" }],
+    ["con_nameservice", "mint_name", { name: "mila" }]
+  ]);
+  expect(await screen.findByText("mila is yours")).toBeTruthy();
+});
+
+it("sells a name forever and skips what is allowed already", async () => {
+  node.state[`currency.approvals.${ALICE}.con_nameservice`] = { __fixed__: "10000.5" };
+  open("/mila");
+  fireEvent.click(await screen.findByRole("radio", { name: /Forever/ }));
+  await press("Buy for 10,000 XIAN");
+  await waitFor(() => expect(sent()).toEqual([["con_nameservice", "mint_name", { name: "mila", forever: true }]]));
+});
+
+it("asks for nothing when the money is missing or the price has changed", async () => {
+  node.state.balance = { __fixed__: "499.99" };
+  open("/mila");
+  await press("Buy for 500 XIAN");
+  expect(await screen.findByText("This costs 500 XIAN, and you have 499.99 XIAN.")).toBeTruthy();
+  node.state.balance = 20000;
+  node.state["con_nameservice.mint_price"] = 700;
+  await press("Buy for 500 XIAN");
+  expect(await screen.findByText(/The price has changed to 700 XIAN/)).toBeTruthy();
+  expect(wallet.sent).toEqual([]);
+});
+
+it("explains a purchase that would fail before the wallet opens", async () => {
+  node.wouldFail = "AssertionError: Name already exists and has not expired yet.";
+  open("/mila");
+  await press("Buy for 500 XIAN");
+  expect(await screen.findByText("Somebody else has this name by now.")).toBeTruthy();
+  expect(wallet.sent).toEqual([]);
+});
+
+it("offers no choice on a network that sells names for a period only", async () => {
+  delete node.state["con_nameservice.forever_price"];
+  open("/mila");
+  await screen.findByRole("button", { name: "Buy for 500 XIAN" });
+  expect(screen.queryByText("Forever")).toBeNull();
+});
+
+it("says when names are not for sale", async () => {
+  node.state["con_nameservice.enabled"] = false;
+  open("/mila");
+  expect(await screen.findByText(/not for sale right now/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Buy/ })).toBeNull();
+});
+
+it("answers what is typed", async () => {
+  node.names.taken = { owner: BOB, expires: "2030-01-02 00:00:00" };
+  open("/");
+  await type("Find a name", "ab");
+  expect(await screen.findByText("A name has at least 3 characters.")).toBeTruthy();
+  await type("Find a name", "taken");
+  expect(await screen.findByText(/becomes free on 2 Jan 2030/)).toBeTruthy();
+  await type("Find a name", "currency");
+  expect(await screen.findByText(/Nobody can buy it/)).toBeTruthy();
+  await type("Find a name", BOB);
+  expect((await screen.findByRole("link", { name: "See its names" })).getAttribute("href")).toBe(`/holder/${BOB}`);
+});
+
+it("shows a stranger's page without trusting it", async () => {
+  node.names.bob = { owner: BOB, expires: "2030-01-02 00:00:00", records: { description: "<b>Hi</b>", url: "javascript:alert(1)", avatar: "https://spy.example/x.png" } };
+  open("/bob");
+  expect(await screen.findByText("<b>Hi</b>")).toBeTruthy();
+  expect(document.querySelector("img")).toBeNull();
+  expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+  expect(screen.queryByText("Your settings")).toBeNull();
+});
+
+it("links to the website of a name and names its host", async () => {
+  node.names.bob = { owner: BOB, records: { url: "https://bob.example/shop" } };
+  open("/bob");
+  const link = await screen.findByRole("link", { name: /bob\.example/ });
+  expect(link.getAttribute("href")).toBe("https://bob.example/shop");
+  expect(link.getAttribute("rel")).toContain("noreferrer");
+});
+
+it("sends XIAN to the account the page shows, but not to a new owner", async () => {
+  node.names.bob = { owner: BOB };
+  open("/bob");
+  await type("Amount", "12.5");
+  await press("Send");
+  await waitFor(() => expect(sent()).toEqual([["currency", "transfer", { amount: { __fixed__: "12.5" }, to: BOB }]]));
+
+  await waitFor(() => expect(screen.getByLabelText("Amount")).toHaveProperty("value", ""));
+  node.names.bob = { owner: CAROL };
+  await type("Amount", "3");
+  await press("Send");
+  expect(await screen.findByText(/bob has a new owner/)).toBeTruthy();
+  expect(wallet.sent).toHaveLength(1);
+});
+
+it("saves only what the owner changed", async () => {
+  node.names.alice = { owner: ALICE, expires: "2030-01-02 00:00:00", records: { description: "Old", url: "https://a.example" } };
+  open("/alice");
+  await press("Edit");
+  const save = await screen.findByRole("button", { name: "Save" });
+  expect(save).toHaveProperty("disabled", true);
+  await type("Website", "http://a.example");
+  expect(await screen.findByText("Starts with https://.")).toBeTruthy();
+  await type("Website", "https://a.example");
+  await type("About you", " New words ");
+  fireEvent.click(save);
+  await waitFor(() => expect(sent()).toEqual([["con_nameservice", "set_records", { name: "alice", records: { description: "New words" } }]]));
+});
+
+it("lets the owner choose the main name, renew and keep it forever", async () => {
+  node.names.alice = { owner: ALICE, expires: chainTime(10 * DAY) };
+  open("/alice");
+  await press("Use");
+  await waitFor(() => expect(sent()).toEqual([["con_nameservice", "set_primary_name", { name: "alice" }]]));
+  await press("Renew");
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(await within(dialog).findByRole("radio", { name: /Forever/ }));
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Pay 10,000 XIAN" }));
+  await waitFor(() => expect(sent().at(-1)).toEqual(["con_nameservice", "renew_name", { name: "alice", forever: true }]));
+});
+
+it("holds everything back until a new name has started", async () => {
+  node.names.alice = { owner: ALICE, expires: null };
+  open("/alice");
+  await screen.findByText(/In a few seconds/);
+  for (const name of ["Edit", "Use", "Renew", "Give away"]) expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
+});
+
+it("gives a name away only to a real account and after a warning", async () => {
+  node.names.alice = { owner: ALICE, expires: "2030-01-02 00:00:00" };
+  node.names.bob = { owner: BOB };
+  open("/alice");
+  await press("Give away");
+  const dialog = await screen.findByRole("dialog");
+  const give = within(dialog).getByRole("button", { name: "Give away" });
+  await type("New owner", "nobody");
+  expect(await within(dialog).findByText("Nobody has this name.")).toBeTruthy();
+  await type("New owner", ALICE);
+  expect(await within(dialog).findByText("That is your own account.")).toBeTruthy();
+  await type("New owner", "bob");
+  await within(dialog).findByText(BOB);
+  expect(give).toHaveProperty("disabled", true);
+  fireEvent.click(within(dialog).getByRole("checkbox"));
+  fireEvent.click(give);
+  await waitFor(() => expect(sent()).toEqual([["con_nameservice", "transfer", { name: "alice", to: BOB }]]));
+});
+
+it("starts an auction after the two steps, if the name lasts long enough", async () => {
+  node.names.alice = { owner: ALICE, expires: chainTime(35 * DAY) };
+  open("/alice");
+  await press("Sell");
+  await type("Lowest price", "250");
+  const start = await screen.findByRole("button", { name: "Start the auction from 250 XIAN" });
+  expect(start).toHaveProperty("disabled", true);
+  expect(screen.getByText(/Renew it first/)).toBeTruthy();
+  await type("How long", "3");
+  fireEvent.click(start);
+  await waitFor(() => expect(sent()).toEqual([
+    ["con_nameservice", "approve", { name: "alice", to: AUCTIONS }],
+    [AUCTIONS, "start_auction", { name: "alice", price: 250n, days: 3 }]
+  ]));
+});
+
+it("offers no auction where the registry does not allow them", async () => {
+  node.state["con_nameservice.contracts_allowlist"] = [];
+  node.names.alice = { owner: ALICE, expires: "2030-01-02 00:00:00" };
+  open("/alice");
+  await screen.findByRole("button", { name: "Give away" });
+  expect(screen.queryByRole("button", { name: "Sell" })).toBeNull();
+});
+
+it("takes a bid that is high enough", async () => {
+  Object.assign(node, { names: { gold: { owner: AUCTIONS } }, auctions: { gold: running() } });
+  wallet.account = CAROL;
+  open("/gold");
+  await type("Your bid", "125");
+  expect(await screen.findByText("At least 126 XIAN.")).toBeTruthy();
+  await type("Your bid", "");
+  await press("Bid 126 XIAN");
+  await waitFor(() => expect(sent()).toEqual([
+    ["currency", "approve", { amount: { __fixed__: "126" }, to: AUCTIONS }],
+    [AUCTIONS, "bid", { name: "gold", amount: 126n }]
+  ]));
+  expect(screen.getByText(/in 1 day 23 hours|in 2 days/)).toBeTruthy();
+});
+
+it("lets the seller stop only without a bid, and everybody finish", async () => {
+  Object.assign(node, { names: { gold: { owner: AUCTIONS } }, auctions: { gold: running() } });
+  open("/gold");
+  expect(await screen.findByText(/has a bid, so it goes on/)).toBeTruthy();
+  cleanup();
+  node.auctions.gold = running({ bidder: null });
+  open("/gold");
+  await press("Stop the auction");
+  await waitFor(() => expect(sent().at(-1)).toEqual([AUCTIONS, "cancel", { name: "gold" }]));
+  cleanup();
+  node.auctions.gold = running({ ended: true });
+  wallet.account = CAROL;
+  open("/gold");
+  await press("Finish the auction");
+  await waitFor(() => expect(sent().at(-1)).toEqual([AUCTIONS, "settle", { name: "gold" }]));
+});
+
+it("lists open auctions and the names of an account", async () => {
+  Object.assign(node, {
+    names: { gold: { owner: AUCTIONS }, soon: { owner: ALICE, expires: chainTime(5.5 * DAY) }, alice: { owner: ALICE, expires: "2030-01-02 00:00:00" } },
+    primary: { [ALICE]: "alice" }, auctions: { gold: running() },
+    events: [registry("NameRegistered", { name: "soon", owner: ALICE }), auctionEvent("AuctionStarted", { name: "gold", seller: ALICE }, { price: 100, days: 2 })]
+  });
+  open("/name-auctions");
+  const row = (await screen.findByRole("link", { name: "gold" })).closest("li")!;
+  expect(row.textContent).toMatch(/120 XIANHighest bid/);
+  cleanup();
+  open("/my-names");
+  await screen.findByRole("link", { name: "gold" });
+  const names = screen.getAllByRole("listitem").map((item) => item.textContent);
+  expect(names).toEqual([
+    expect.stringMatching(/^aliceMain name · Yours until 2 Jan 2030Manage/), expect.stringMatching(/^soonEnds in 5 days .*Renew/), expect.stringMatching(/^goldIn your auction · highest bid 120 XIAN/)
+  ]);
+});
+
+const HISTORY = [
+  registry("NameRegistered", { name: "alice", owner: ALICE }, { price: 10000, days: 0 }),
+  registry("NameRegistered", { name: "bob", owner: BOB }, { price: 500, days: 365 }),
+  registry("NameRegistered", { name: "bobby", owner: BOB }, { price: 500, days: 365 }),
+  registry("NameTransferred", { name: "bobby", from: BOB, to: AUCTIONS }),
+  auctionEvent("AuctionStarted", { name: "bobby", seller: BOB }, { price: 50, days: 1 }),
+  registry("NameTransferred", { name: "bobby", from: AUCTIONS, to: CAROL }),
+  auctionEvent("NameSold", { name: "bobby", seller: BOB, buyer: CAROL }, { price: 70 })
+];
+
+it("tells who holds and paid the most", async () => {
+  Object.assign(node, { events: HISTORY, primary: { [ALICE]: "alice" } });
+  open("/name-statistics");
+  const figures = (await screen.findByText("Names in use")).closest("dl")!;
+  expect(figures.textContent).toBe("Names in use3Bought forever1Accounts with a name3Paid for names so far11,000XIAN");
+  await press("Paid");
+  await screen.findByText("Who paid the most");
+  const rows = screen.getAllByRole("table")[0]!.querySelectorAll("tbody tr");
+  await waitFor(() => expect([...rows].map((row) => row.textContent)).toEqual([
+    "alice (you)alice110,000 XIAN", "bbbbbb…bbbbbob11,000 XIAN", "cccccc…ccccbobby170 XIAN"
+  ]));
+  expect(node.most).toBeLessThanOrEqual(2);
+});
+
+it("tells what an account has and what happened to a name", async () => {
+  Object.assign(node, { events: HISTORY, names: { bobby: { owner: CAROL, expires: "2030-01-02 00:00:00" } } });
+  open(`/holder/${BOB}`);
+  const figures = (await screen.findByText("Names sold")).closest("dl")!;
+  expect(figures.textContent).toBe("Names now1Paid for names1,000 XIANNames sold1Earned with them70 XIAN");
+  cleanup();
+  open("/bobby");
+  const story = (await screen.findByText("What happened so far")).parentElement!;
+  await waitFor(() => expect([...story.querySelectorAll("li")].map((item) => item.querySelector("span")!.textContent)).toEqual([
+    "bbbbbb…bbbb sold it to cccccc…cccc for 70 XIAN", "bbbbbb…bbbb put it up for auction, from 50 XIAN", "bbbbbb…bbbb bought it for 1 year, for 500 XIAN"
+  ]));
+});
+
+it("works without an index, and says which pages need one", async () => {
+  node.index = false;
+  node.names.alice = { owner: ALICE, expires: "2030-01-02 00:00:00" };
+  open("/alice");
+  await screen.findByRole("button", { name: "Give away" });
+  cleanup();
+  open("/name-statistics");
+  expect(await screen.findByText(/needs a node that keeps the whole history/)).toBeTruthy();
+});
+
+it("has no page for what cannot be a name", async () => {
+  for (const path of ["/no-name", "/ab", "/holder/bob", "/a/b/c"]) {
+    open(path);
+    expect(await screen.findByText("This page does not exist")).toBeTruthy();
+    cleanup();
+  }
+});
+
+it("connects a wallet first", async () => {
+  wallet.account = null;
+  wallet.connect.mockResolvedValue(ALICE);
+  open("/mila");
+  await press("Connect wallet");
+  await waitFor(() => expect(sent()).toHaveLength(2));
+});
