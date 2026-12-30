@@ -37,6 +37,16 @@ def test_the_deployer_manages_a_closed_registry_by_default(deploy):
     assert registry.enabled.get() is False
     assert registry.mint_price.get() == 1
     assert registry.forever_price.get() == 20
+    assert registry.contracts_allowlist.get() == []
+
+
+def test_contracts_can_be_allowed_from_the_start(deploy):
+    registry = deploy(manager_account=MANAGER, allowed_contracts=["con_auctions"])
+    assert registry.contracts_allowlist.get() == ["con_auctions"]
+    with pytest.raises(Exception, match="list"):
+        registry.set_contract_allowlist(contracts="con_auctions", signer=MANAGER)
+    registry.set_contract_allowlist(contracts=[], signer=MANAGER)
+    assert registry.contracts_allowlist.get() == []
 
 
 def test_a_given_manager_controls_the_registry_and_the_deployer_does_not(deploy):
@@ -59,6 +69,7 @@ def test_a_given_manager_controls_the_registry_and_the_deployer_does_not(deploy)
         ({"price": 10**61}, "price must be positive"),
         ({"price_forever": 0}, "price must be positive"),
         ({"registration_open": "yes"}, "True or False"),
+        ({"allowed_contracts": "con_auctions"}, "must be a list"),
     ],
 )
 def test_a_setup_the_registry_could_not_run_with_is_refused(deploy, constructor_args, message):

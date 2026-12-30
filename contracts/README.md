@@ -29,6 +29,7 @@ which wallets, bots and explorers use to look up names.
 | `price` | `1` | the whole-token price of a registration period |
 | `price_forever` | `20` | the whole-token price of a name that never ends |
 | `registration_open` | `False` | whether names can be registered right away |
+| `allowed_contracts` | none | the contracts that may register names and deliver approved ones, such as `con_name_auctions` |
 
 A genesis block deploys contracts as `sys`, an account nobody can sign for, so
 `manager_account` is required there.
@@ -140,9 +141,10 @@ Before an auction, the owner approves the name for `con_name_auctions` with the 
   highest bidder gets the money back.
 - **The page of the name is emptied.** For the registry an auction is a change of owner,
   so records and primary name end, also when the name goes back unsold.
-- **The registry's manager must allow the auctions** once with `set_contract_allowlist`.
-  Until then `start_auction` fails and the name stays where it is. If the manager takes
-  the permission back or closes the registry, running auctions can still end.
+- **The registry must allow the auctions,** with `allowed_contracts` when it is deployed or
+  later with `set_contract_allowlist`. Until then `start_auction` fails and the name stays
+  where it is. If the manager takes the permission back or closes the registry, running
+  auctions can still end.
 
 Events: `AuctionStarted` (`name`, `seller`, `price`, `days`), `BidPlaced` (`name`, `bidder`,
 `amount`), `NameSold` (`name`, `seller`, `buyer`, `price`) and `AuctionEnded` (`name`,

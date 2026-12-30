@@ -40,8 +40,8 @@ design or depend on the network:
 
 - The registry has a manager, who sets the prices, opens and closes the sale, and
   receives the payments. The manager cannot take a name away.
-- The auctions have no owner and no fee. They work only where the manager of the registry
-  allowed them.
+- The auctions have no owner and no fee. They work only while the registry allows
+  them, and its manager can stop new ones.
 - A name does not prove who somebody is. It shows who bought it first.
 - Statistics, auction lists and the history of a name need a node with an index (BDS).
   Without one the site still sells and shows names. It reads up to 20,000 events of each
@@ -74,16 +74,16 @@ uv run pytest -q
 ## Installing the Contracts
 
 Networks created with [`xian-configs`](https://github.com/xian-technology/xian-configs)
-have the registry in their genesis block, but not the auctions. This installs what is
-missing:
+have both contracts in their genesis block, and the registry allows the auctions there.
+This installs them on a chain that lacks them:
 
 ```bash
 export XIAN_WALLET_PRIVATE_KEY=...   # pays for it
 uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
 ```
 
-The manager of the registry adds `--allow-auctions` to let the auctions hold names.
-Without that the site offers no auctions.
+The manager of a registry installed that way adds `--allow-auctions` to let the auctions
+hold names. Without that the site offers no auctions.
 
 ## Website
 
