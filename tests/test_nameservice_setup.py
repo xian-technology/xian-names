@@ -1,19 +1,10 @@
 """A network can deploy the registry in its genesis block, where the system deploys it."""
 
-import os
-from pathlib import Path
-
 import pytest
+from conftest import contract_source, deploy_time_checkpoints
 from contracting.local import ContractingClient
 
-from conftest import deploy_time_checkpoints
-
-ROOT = (
-    Path(os.environ["XIAN_RECIPIENT_SOURCE_ROOT"]) / "contracts" / "nameservice"
-    if "XIAN_RECIPIENT_SOURCE_ROOT" in os.environ
-    else Path(__file__).absolute().parents[1]
-)
-SOURCE = (ROOT / "src" / "con_nameservice.py").read_text()
+SOURCE = contract_source("con_nameservice")
 MANAGER = "a" * 64
 DEPLOYER = "b" * 64
 SUCCESSOR = "c" * 64

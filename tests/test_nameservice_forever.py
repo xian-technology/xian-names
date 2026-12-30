@@ -1,11 +1,10 @@
 """A name can be bought for a period or forever."""
 
 import pytest
+from conftest import checkpoint_time, contract_source, deploy_time_checkpoints
 from contracting.local import ContractingClient
 from test_nameservice import TOKEN_CODE
 from xian_runtime_types.time import Datetime
-
-from conftest import catalog_source, checkpoint_time, deploy_time_checkpoints
 
 START = Datetime(2026, 1, 1)
 SOON = Datetime(2026, 6, 1)
@@ -19,7 +18,7 @@ def registry(tmp_path):
     deploy_time_checkpoints(client)
     client.submit(TOKEN_CODE, name="currency")
     client.submit(
-        catalog_source("nameservice", "con_nameservice.py").read_text(),
+        contract_source("con_nameservice"),
         name="con_nameservice",
         constructor_args={"price": YEAR, "price_forever": FOREVER, "registration_open": True},
     )

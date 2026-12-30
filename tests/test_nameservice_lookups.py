@@ -4,18 +4,17 @@ import os
 from pathlib import Path
 
 import pytest
+from conftest import checkpoint_time, contract_source, deploy_time_checkpoints
 from contracting.local import ContractingClient
 from test_nameservice import TOKEN_CODE
 from xian_runtime_types.time import Datetime
-
-from conftest import catalog_source, checkpoint_time, deploy_time_checkpoints
 
 START = {"now": Datetime(2026, 1, 1), "block_num": 100}
 ACTIVE = {"now": Datetime(2026, 1, 2)}
 EXPIRED = {"now": Datetime(2027, 1, 1), "block_num": 200}
 AVATAR = "xsc005:con_pixels/Frame #7"
 XIPS_ROOT = Path(
-    os.environ.get("XIAN_XIPS_ROOT", Path(__file__).resolve().parents[4] / "xian-xips")
+    os.environ.get("XIAN_XIPS_ROOT", Path(__file__).resolve().parents[2] / "xian-xips")
 )
 
 
@@ -24,9 +23,7 @@ def client(tmp_path):
     client = ContractingClient(storage_home=tmp_path)
     deploy_time_checkpoints(client)
     client.submit(TOKEN_CODE, name="currency")
-    client.submit(
-        catalog_source("nameservice", "con_nameservice.py").read_text(), name="con_nameservice"
-    )
+    client.submit(contract_source("con_nameservice"), name="con_nameservice")
     money = client.get_contract_proxy("currency")
     for account in ("alice", "bob"):
         money.transfer(amount=100, to=account, signer="sys")

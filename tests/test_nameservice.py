@@ -1,19 +1,10 @@
-import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from conftest import checkpoint_time, contract_source, deploy_time_checkpoints
 from contracting.local import ContractingClient
 from xian_runtime_types.time import Datetime
-
-from conftest import checkpoint_time, deploy_time_checkpoints
-
-ROOT = (
-    Path(os.environ["XIAN_RECIPIENT_SOURCE_ROOT"]) / "contracts" / "nameservice"
-    if "XIAN_RECIPIENT_SOURCE_ROOT" in os.environ
-    else Path(__file__).absolute().parents[1]
-)
-CONTRACT_PATH = ROOT / "src" / "con_nameservice.py"
 
 TOKEN_CODE = """
 balances = Hash(default_value=0)
@@ -52,8 +43,7 @@ class TestNameservice(unittest.TestCase):
 
         self.client.submit(TOKEN_CODE, name="currency")
 
-        with CONTRACT_PATH.open() as f:
-            self.client.submit(f.read(), name="con_nameservice")
+        self.client.submit(contract_source("con_nameservice"), name="con_nameservice")
 
         self.nameservice = self.client.get_contract_proxy("con_nameservice")
         self.currency = self.client.get_contract_proxy("currency")
