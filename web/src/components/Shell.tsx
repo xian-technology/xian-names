@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router-dom";
 
 import { getRpcUrl, setRpcUrl } from "../lib/chain";
-import { useChainId } from "../lib/hooks";
+import { useAccountName, useChainId } from "../lib/hooks";
 import { explain } from "../lib/send";
 import { Dialog } from "./Dialog";
 import { Notice, Seal, Spinner, TextField } from "./parts";
@@ -66,6 +66,7 @@ function ThemeButton() {
 
 function WalletButton() {
   const { account, chainId, info, connecting, connect, disconnect } = useWallet();
+  const { data: name } = useAccountName(account);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -92,7 +93,7 @@ function WalletButton() {
   return (
     <div className="menu" ref={menu}>
       <button type="button" className="button ghost compact" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {shortAddress(account)}
+        {name ?? shortAddress(account)}
       </button>
       {open && (
         <div className="panel">

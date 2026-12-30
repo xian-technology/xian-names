@@ -49,7 +49,7 @@ function Bid({ auction: { name, minimumBid }, own }: { auction: NameAuction; own
       <TextField label="Your bid" value={text} onChange={setText} placeholder={String(minimumBid)} inputMode="numeric" unit="XIAN" hint={`At least ${xian(minimumBid)}`} problem={problem} />
       <SendButton className="button compact wide" waiting={busy !== null} disabled={problem !== null} onClick={() => void bid()}>Bid {problem ? "" : xian(parseWhole(typed)!)}</SendButton>
       <WalletSteps progress={progress} />
-      <p className="hint">The auction holds your bid. You can not take it back, but you get it at once if somebody bids more.</p>
+      <p className="hint">The auction holds your bid. You cannot take it back, but you get it at once if somebody bids more.</p>
     </form>
   );
 }

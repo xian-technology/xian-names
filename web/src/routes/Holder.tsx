@@ -1,11 +1,10 @@
 import type { HeldName } from "@xian-tech/client";
-import { useParams } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
-import { BackLink, CopyButton, Empty, Loading, Missing } from "../components/parts";
+import { BackLink, CopyButton, Loading, Missing } from "../components/parts";
 import { Tile } from "../components/Tile";
 import { useAccountName, useStatistics, useTitle } from "../lib/hooks";
-import { dateText, parseAddress, plural, xian } from "../lib/text";
+import { dateText, parseAddress, xian } from "../lib/text";
 
 export default function Holder() {
   const { address: text = "" } = useParams();
@@ -42,8 +41,8 @@ function Page({ address }: { address: string }) {
             <div><dt>Earned with them</dt><dd>{xian(sold.reduce((sum, { price }) => sum + price, 0n))}</dd></div>
           </dl>
           <div className="section">
-            <h2>{plural(names.length, "name")}</h2>
-            {names.length ? <NameList names={names} /> : <Empty title="No names">This account has no name right now.</Empty>}
+            <h2>Names</h2>
+            {names.length ? <NameList names={names} /> : <p className="muted">This account has no name right now.</p>}
           </div>
         </>
       )}

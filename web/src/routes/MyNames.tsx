@@ -22,11 +22,11 @@ function Names({ account }: { account: string }) {
   const { data: running } = useAuctions();
   const now = useNow();
   if (!data) return <Loading error={error} retry={() => void refetch()} />;
-  const offered = running?.auctions.filter(({ seller }) => seller === account) ?? [];
+  const auctions = running?.auctions.filter(({ seller, bidder }) => seller === account || bidder === account) ?? [];
   return (
     <>
       {!data.complete && <div className="stack" style={{ marginBottom: 24 }}><Notice>This node cannot list all names, so some may be missing here. You can still open each of them under its own address.</Notice></div>}
-      {data.names.length + offered.length === 0
+      {data.names.length + auctions.length === 0
         ? <Empty title="No names yet" actions={<Link className="button compact" to="/">Find a name</Link>}>This account has no name so far.</Empty>
         : (
           <>
@@ -47,12 +47,12 @@ function Names({ account }: { account: string }) {
                   </li>
                 );
               })}
-              {offered.map(({ name, bidder, price, ended }) => (
+              {auctions.map(({ name, seller, bidder, price, ended }) => (
                 <li key={name} className="row">
                   <Tile name={name} />
                   <div>
                     <Link className="title" to={`/${name}`} viewTransition>{name}</Link>
-                    <p>In your auction · {bidder ? `highest bid ${xian(price)}` : "no bid yet"}</p>
+                    <p>{seller !== account ? `Your bid of ${xian(price)} is the highest` : `In your auction · ${bidder ? `highest bid ${xian(price)}` : "no bid yet"}`}</p>
                   </div>
                   <div className="actions"><Link className={`button compact${ended ? "" : " ghost"}`} to={`/${name}`} viewTransition>{ended ? "Finish" : "Open"}</Link></div>
                 </li>

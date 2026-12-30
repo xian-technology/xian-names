@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 interface StoredName { owner: string; expires?: string | null; records?: Record<string, unknown> }
 
 const wallet = vi.hoisted(() => ({
-  account: null as string | null, status: "ready", error: null as string | null, connect: vi.fn(), sent: [] as Record<string, any>[], refuses: false
+  account: null as string | null, status: "ready", error: null as string | null, connect: vi.fn(), sent: [] as Record<string, any>[]
 }));
 const node = vi.hoisted(() => ({
   names: {} as Record<string, StoredName>,
@@ -36,7 +36,7 @@ vi.mock("@xian-tech/client", async (original) => ({
   XianClient: class {
     async call({ function: method, kwargs }: { function: string; kwargs: { name: string; address: string } }) {
       node.most = Math.max(node.most, ++node.asking);
-      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 5));
       node.asking--;
       const name = node.names[kwargs.name];
       switch (method) {
@@ -70,7 +70,8 @@ vi.mock("@xian-tech/web-kit", async (original) => ({
   ...(await original<object>()),
   useWallet: () => ({ ...wallet, connecting: false, disconnect: vi.fn(), chainId: "xian-test" }),
   sendCall: async (call: Record<string, unknown>) => {
-    if (wallet.refuses) throw new Error("User rejected the request");
+    // The real wallet refuses a request for another account too.
+    if (wallet.account && call.expectedSender !== wallet.account) throw new Error("This is another account");
     wallet.sent.push(call);
     return { submitted: true, accepted: true, finalized: true, receipt: { success: true } };
   }
@@ -104,7 +105,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   window.scrollTo = vi.fn() as never;
-  Object.assign(wallet, { account: ALICE, status: "ready", error: null, sent: [], refuses: false });
+  Object.assign(wallet, { account: ALICE, status: "ready", error: null, sent: [] });
   wallet.connect.mockReset();
   Object.assign(node, {
     names: {}, primary: {}, auctions: {}, events: [], index: true, wouldFail: null, asking: 0, most: 0,
@@ -298,7 +299,11 @@ it("takes a bid that is high enough", async () => {
   open("/gold");
   await type("Your bid", "125");
   expect(await screen.findByText("At least 126 XIAN.")).toBeTruthy();
+  node.state.balance = 125;
   await type("Your bid", "");
+  await press("Bid 126 XIAN");
+  expect(await screen.findByText("This costs 126 XIAN, and you have 125 XIAN.")).toBeTruthy();
+  node.state.balance = 20000;
   await press("Bid 126 XIAN");
   await waitFor(() => expect(sent()).toEqual([
     ["currency", "approve", { amount: { __fixed__: "126" }, to: AUCTIONS }],
@@ -334,8 +339,14 @@ it("lists open auctions and the names of an account", async () => {
   const row = (await screen.findByRole("link", { name: "gold" })).closest("li")!;
   expect(row.textContent).toMatch(/120 XIANHighest bid/);
   cleanup();
+  wallet.account = BOB;
+  open("/my-names");
+  expect((await screen.findByRole("link", { name: "gold" })).closest("li")!.textContent).toMatch(/Your bid of 120 XIAN is the highest/);
+  cleanup();
+  wallet.account = ALICE;
   open("/my-names");
   await screen.findByRole("link", { name: "gold" });
+  expect(await screen.findByRole("button", { name: "alice" })).toBeTruthy();
   const names = screen.getAllByRole("listitem").map((item) => item.textContent);
   expect(names).toEqual([
     expect.stringMatching(/^aliceMain name · Yours until 2 Jan 2030Manage/), expect.stringMatching(/^soonEnds in 5 days .*Renew/), expect.stringMatching(/^goldIn your auction · highest bid 120 XIAN/)
@@ -348,20 +359,23 @@ const HISTORY = [
   registry("NameRegistered", { name: "bobby", owner: BOB }, { price: 500, days: 365 }),
   registry("NameTransferred", { name: "bobby", from: BOB, to: AUCTIONS }),
   auctionEvent("AuctionStarted", { name: "bobby", seller: BOB }, { price: 50, days: 1 }),
+  auctionEvent("BidPlaced", { name: "bobby", bidder: CAROL }, { amount: 70 }),
   registry("NameTransferred", { name: "bobby", from: AUCTIONS, to: CAROL }),
   auctionEvent("NameSold", { name: "bobby", seller: BOB, buyer: CAROL }, { price: 70 })
 ];
 
 it("tells who holds and paid the most", async () => {
-  Object.assign(node, { events: HISTORY, primary: { [ALICE]: "alice" } });
+  const dave = "d".repeat(64);
+  const events = [...HISTORY, registry("NameRegistered", { name: "dave", owner: dave }, { price: 500, days: 365 }), registry("NameTransferred", { name: "dave", from: dave, to: ALICE })];
+  Object.assign(node, { events, primary: { [ALICE]: "alice" } });
   open("/name-statistics");
   const figures = (await screen.findByText("Names in use")).closest("dl")!;
-  expect(figures.textContent).toBe("Names in use3Bought forever1Accounts with a name3Paid for names so far11,000XIAN");
+  expect(figures.textContent).toBe("Names in use4Bought forever1Accounts with a name3Paid for names so far11,500XIAN");
   await press("Paid");
   await screen.findByText("Who paid the most");
   const rows = screen.getAllByRole("table")[0]!.querySelectorAll("tbody tr");
   await waitFor(() => expect([...rows].map((row) => row.textContent)).toEqual([
-    "alice (you)alice110,000 XIAN", "bbbbbb…bbbbbob11,000 XIAN", "cccccc…ccccbobby170 XIAN"
+    "alice (you)alice, dave210,000 XIAN", "bbbbbb…bbbbbob11,000 XIAN", "dddddd…dddd0500 XIAN", "cccccc…ccccbobby170 XIAN"
   ]));
   expect(node.most).toBeLessThanOrEqual(2);
 });
@@ -375,7 +389,7 @@ it("tells what an account has and what happened to a name", async () => {
   open("/bobby");
   const story = (await screen.findByText("What happened so far")).parentElement!;
   await waitFor(() => expect([...story.querySelectorAll("li")].map((item) => item.querySelector("span")!.textContent)).toEqual([
-    "bbbbbb…bbbb sold it to cccccc…cccc for 70 XIAN", "bbbbbb…bbbb put it up for auction, from 50 XIAN", "bbbbbb…bbbb bought it for 1 year, for 500 XIAN"
+    "bbbbbb…bbbb sold it to cccccc…cccc for 70 XIAN", "cccccc…cccc bid 70 XIAN", "bbbbbb…bbbb put it up for auction, from 50 XIAN", "bbbbbb…bbbb bought it for 1 year, for 500 XIAN"
   ]));
 });
 

@@ -24,8 +24,8 @@ export const useStatistics = () => useRead(["statistics"], chain.getStatistics, 
 export const useHistory = (name: string) => useRead(["history", name], () => chain.getHistory(name));
 export const useAuctions = () => useRead(["auctions"], chain.getAuctions, { refetchInterval: 15_000 });
 export const useHasAuctions = () => useRead(["has auctions"], chain.hasAuctions);
-export const useAccountName = (account: string) =>
-  useRead(["account name", account], () => chain.getAccountName(account), { staleTime: 60_000 });
+export const useAccountName = (account: string | null) =>
+  useRead(["account name", account], () => chain.getAccountName(account!), { enabled: account !== null, staleTime: 60_000 });
 export const useAccountOf = (name: string | null) =>
   useRead(["account of", name], () => chain.getAccount(name!), { enabled: name !== null });
 export const useChainId = () => useRead(["chain"], chain.getChainId, { refetchInterval: 20_000 });

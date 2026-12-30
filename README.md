@@ -1,113 +1,159 @@
-# Nameservice
+# xian-names
 
-On-chain registry of names, bought for a period or forever. Wallets, explorers
-and bots look up its names with the [XSC-006 name resolution](https://github.com/xian-technology/xian-xips/tree/main/XSC006_name_resolution)
-functions and events.
+[![CI](https://github.com/xian-technology/xian-names/actions/workflows/validate.yml/badge.svg)](https://github.com/xian-technology/xian-names/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+`xian-names` gives accounts on Xian a name, so that people can pay `mila` instead of an
+address with 64 characters. It contains the registry of names, the auctions in which
+names are sold, and the website for both.
+
+The registry implements
+[XSC-006](https://github.com/xian-technology/xian-xips/tree/main/XSC006_name_resolution),
+so wallets, explorers and bots find names the same way. The
+[guide](https://docs.xian.technology/products/nameservice) explains names for users.
+
+## Overview
+
+```mermaid
+flowchart LR
+  Account -->|buy, renew, give away, page| Registry["con_nameservice"]
+  Account -->|start, bid, finish| Auctions["con_name_auctions"]
+  Auctions -->|holds and delivers the name| Registry
+  Wallets["wallets, explorers, bots"] -->|name to account| Registry
+  Website -->|reads| Registry & Auctions
+  Website -->|who has what, who paid what| Index["events in the index of a node"]
+```
+
+1. **Buy.** A free name costs one price for a period and another one forever. Networks
+   made with `xian-configs` start with 500 XIAN for a year and 10,000 XIAN forever.
+2. **Use.** The owner can show a picture, a text and a website, choose the name as the
+   main name of the account, renew it or give it away.
+3. **Sell.** The owner puts the name into an auction. The contract holds the name and the
+   highest bid, and returns a bid at once when somebody bids more.
+
+[contracts/README.md](contracts/README.md) has all functions, rules and costs.
 
 ## Status
 
-`curated`
+The contracts have not been audited by an outside party. Some properties are fixed by
+design or depend on the network:
 
-## Contracts
+- The registry has a manager, who sets the prices, opens and closes the sale, and
+  receives the payments. The manager cannot take a name away.
+- The auctions have no owner and no fee. They work only where the manager of the registry
+  allowed them.
+- A name does not prove who somebody is. It shows who bought it first.
+- Statistics, auction lists and the history of a name need a node with an index (BDS).
+  Without one the site still sells and shows names. It reads up to 20,000 events of each
+  kind and says when there are more.
 
-- `src/con_nameservice.py`: manager-controlled name registry that depends on
-  the `currency` contract for mint and renewal payments
+## Quick Start
 
-## Required Platform Service
+You need Node.js and a built checkout of
+[`xian-js`](https://github.com/xian-technology/xian-js) for the website. The contracts need
+Python 3.14, [`uv`](https://docs.astral.sh/uv/), and sibling checkouts of
+[`xian-contracting`](https://github.com/xian-technology/xian-contracting),
+[`xian-configs`](https://github.com/xian-technology/xian-configs) and
+[`xian-xips`](https://github.com/xian-technology/xian-xips).
 
-The contract requires the canonical immutable `time_checkpoints` contract,
-protocol version 1, and a compatible node keeper. Minting and renewal verify
-that dependency and internally capture the current positive block height
-before accepting payment. Source-only deployment does not install the keeper;
-standalone tests must explicitly drive the canonical service.
+Run the website against a node on this computer:
 
-## Deployment
+```bash
+cd web
+npm install
+npm run dev      # http://localhost:5191
+```
 
-| Constructor argument | Default | Meaning |
+Test the contracts:
+
+```bash
+uv sync --group dev
+uv run pytest -q
+```
+
+## Installing the Contracts
+
+Networks created with [`xian-configs`](https://github.com/xian-technology/xian-configs)
+have the registry in their genesis block, but not the auctions. This installs what is
+missing:
+
+```bash
+export XIAN_WALLET_PRIVATE_KEY=...   # pays for it
+uv run --group deploy python scripts/deploy.py --node-url http://127.0.0.1:26657
+```
+
+The manager of the registry adds `--allow-auctions` to let the auctions hold names.
+Without that the site offers no auctions.
+
+## Website
+
+- **Find a name** says while you type if a name is free, and sells it.
+- **The page of a name** shows its picture, text and website, sends XIAN to its account
+  and tells what happened to it. Its owner changes everything here.
+- **My names** lists the names of the connected account and when they end.
+- **Auctions** lists the open ones.
+- **Statistics** shows who has the most names, who paid the most, the newest names, those
+  that end soon and the highest prices. Every account has a page with its names, what it
+  paid and what it earned.
+
+Everything can be read without a wallet. Changes are confirmed in the Xian browser wallet
+or, through WalletConnect, in a wallet on a phone.
+
+`npm run build` writes static files to `web/dist/`. It is a single-page app, so the web
+server has to answer unknown paths with `index.html`. Send the security headers with every
+page, so that it runs only its own scripts and no other site can put it into a frame.
+Netlify and Cloudflare Pages read them from `web/dist/_headers`; for nginx, include
+`web/nginx.conf` in the `server` block.
+
+## Configuration
+
+The website reads these variables when it is built:
+
+| Variable | Default | Meaning |
 | --- | --- | --- |
-| `manager_account` | the deployer | the account or contract that manages the registry and receives the payments |
-| `price` | `1` | the whole-token price of a registration period |
-| `price_forever` | `20` | the whole-token price of a name that never ends |
-| `registration_open` | `False` | whether names can be registered right away |
+| `VITE_XIAN_RPC_URL` | `http://127.0.0.1:26657` | the node the site reads; visitors can choose another one in the footer |
+| `VITE_WALLETCONNECT_PROJECT_ID` | the project of this site | empty turns WalletConnect off |
 
-A genesis block deploys contracts as `sys`, an account nobody can sign for, so
-`manager_account` is required there.
+## Principles
 
-## Functions
+- **A name is worth nothing if it can be taken away.** Only its owner gives it to somebody
+  else, as long as it is renewed.
+- **You pay what you saw.** The site allows the registry exactly the price shown, and stops
+  when the price has changed.
+- **A buyer starts with an empty page.** Picture, text and website never move with a name.
+- **Text of others is not trusted.** The site shows only pictures that are stored on Xian,
+  and names the host of a website before anybody opens it.
 
-| Function | Who | Effect |
-| --- | --- | --- |
-| `resolve(name)`, `owner_of(name)` | everyone | the owner's account |
-| `primary_name(address)` | everyone | the name an account chose to be shown with |
-| `expiry_of(name)` | everyone | when the name expires |
-| `get_records(name)` | everyone | the public records, such as `avatar` and `url` |
-| `mint_name(name, forever=False)` | everyone | registers a free or expired name for a period, or forever |
-| `renew_name(name, forever=False)` | owner | adds one registration period, or makes the name permanent |
-| `transfer(name, to)` | owner | gives the name to another account |
-| `approve(name, to)`, `revoke_approval(name, to)` | owner | allows or stops delivery to one account |
-| `transfer_from(name, to, main_account)` | everyone | delivers an approved name |
-| `set_primary_name(name)` | owner | shows the caller's account with this name |
-| `set_records(name, records)` | owner | changes the given records and keeps the others |
+## Key Directories
 
-An unknown, invalid or expired name finds nothing: the lookups return `None`.
-
-To use an NFT as the avatar of a name, set
-`{"avatar": "xsc005:<collection contract>/<token ID>"}`. The contract stores the
-text as it is. Clients check that the account behind the name owns the token
-whenever they show it, because it can be sold later.
-
-## Notes
-
-- Names have 3 to 32 letters (a-z) and digits. Every function accepts capital
-  letters and stores the name in lowercase.
-- The name of an existing contract, such as `currency` or `governance`, cannot
-  be registered.
-- A name resolves to its owner, whether or not it is the owner's primary name.
-- Records, primary names and approvals end when the name gets a new owner, and
-  do not come back with a later transfer. A renewal keeps them.
-- A name holds up to 20 records. A key has up to 64 characters (a-z, 0-9, `.`,
-  `_`, `-`), a value up to 256. Empty text removes a record.
-- Minting captures the paid registration period and waits for the shared
-  immutable successor checkpoint. `expiry_of` returns `None` while
-  pending; the owner remains valid, and the name cannot expire or be
-  reassigned during that wait. No separate activation payment or transaction
-  is required.
-- A renewal resolves to `max(existing expiry, successor checkpoint) + captured
-  period`, so a stale first-after-idle renewal cannot backdate newly paid
-  service. Ordinary future-expiry renewals retain their existing extension.
-  Pending renewals combine unserved paid days and use the latest captured
-  request height, with constant work and no history scan.
-- `permanent[name]` is `True` for a name that was bought forever. It has no
-  expiry: `expiry_of` returns `None`, and nobody can register it again. It stays
-  permanent when it gets a new owner, and cannot be renewed. Making a leased name
-  permanent costs the full price; paid time is not refunded.
-- Transfers keep the lease clock and paid term. The registration of an expired
-  name starts a new lease.
-- Periods must be positive integers. Configuration, individual terms and
-  accumulated pending terms are checked for representable calendar arithmetic
-  before payment. The eventual checkpoint plus term must fit the VM datetime
-  calendar (years 1–9999); these checks do not expand that calendar or turn an
-  overflow into an available or silently nonexpiring name.
-- The manager hands the role over in two steps. `set_manager(new_manager)` names
-  the successor, who takes over with `accept_manager_role()`. Until then the
-  current manager keeps the role and the payments, and can name someone else or
-  stop with `cancel_manager_handover()`. `get_pending_manager()` returns the
-  named successor. This is how the DEX and the foundation change owners too.
-- The manager controls both prices, registration period, contract allowlist, and
-  whether the registry is enabled. Mint and renewal pricing uses a positive
-  whole-token amount within the VM's decimal range.
-- Transfer recipients, approval destinations, and replacement managers must
-  be nonempty. Hex public keys must use lowercase spelling without surrounding whitespace, and
-  named contract accounts retain their exact spelling.
-- Callers whose names start with `con_` need an explicit allowlist entry to
-  register a name or deliver an approved transfer. The prefix applies to the
-  start of the caller name. Existing ownership and approval checks still apply.
-
-- An approval allows delivery to one recipient. Any permitted caller can perform
-  that delivery, but not to another recipient.
+- `contracts/` — the registry and the auctions
+- `contract-bundle.json` — the contracts with their hashes, for other tools
+- `scripts/` — rebuild the hashes and install the contracts
+- `web/` — the website; run all `npm` commands here
+- `tests/` — contract tests
 
 ## Validation
 
-- repo-wide lint and compile checks
-- package-local tests in `tests/`, including the XSC-006 interface checker from
-  the sibling `xian-xips` checkout
+```bash
+uv sync --group dev
+uv run ruff check .
+uv run python scripts/update_bundle.py --check
+uv run pytest -q
+( cd web && npm install && npm test && npm run build )
+```
+
+After a change to a contract, run `uv run python scripts/update_bundle.py` to update the
+hashes.
+
+## Related Docs
+
+- [AGENTS.md](AGENTS.md) — guidance for AI agents and contributors
+- [contracts/README.md](contracts/README.md) — functions, rules, events and costs
+- [scripts/README.md](scripts/README.md) — hashes and installation
+- [web/src/README.md](web/src/README.md) — structure of the website
+- [tests/README.md](tests/README.md) — what the tests cover
+- [Names on the docs site](https://docs.xian.technology/products/nameservice) — guide for users
+
+## License
+
+MIT, see [LICENSE](LICENSE).

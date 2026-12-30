@@ -121,6 +121,7 @@ function Told({ event: { kind, account, to, price, days } }: { event: NameEvent 
     case "renewed": return days === 0 ? <>{who} kept it forever{cost}</> : <>{who} renewed it{time}{price !== null && `, for ${xian(price)}`}</>;
     case "given": return <>{who} gave it to <Account address={to!} /></>;
     case "offered": return <>{who} put it up for auction, from {xian(price ?? 0n)}</>;
+    case "bid": return <>{who} bid {xian(price ?? 0n)}</>;
     case "sold": return <>{who} sold it to <Account address={to!} />{cost}</>;
     case "unsold": return <>The auction ended without a sale</>;
   }

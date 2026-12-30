@@ -32,11 +32,12 @@ function FindAccount() {
     else setProblem("Nobody has this name, and it is no address.");
   }
   return (
-    <form style={{ maxWidth: 560 }} onSubmit={(event) => { event.preventDefault(); if (text.trim()) void find(); }}>
+    <form className="stack" style={{ maxWidth: 560 }} onSubmit={(event) => { event.preventDefault(); if (text.trim()) void find(); }}>
       <TextField
         label="What does an account have?" placeholder="A name or an address" spellCheck={false} autoCapitalize="none"
-        value={text} onChange={(value) => { setText(value); setProblem(null); }} hint={problem ?? "Press Enter to see its names and payments."}
+        value={text} onChange={(value) => { setText(value); setProblem(null); }} hint={problem ?? "Its names, and what it paid for them."}
       />
+      <button className="button compact" disabled={!text.trim()}>Show</button>
     </form>
   );
 }
@@ -61,10 +62,14 @@ function Figures({ data }: { data: NameStatistics }) {
       </dl>
       <Ranking accounts={accounts} />
       <div className="two">
-        <Section title="Newest names" empty="No name yet." rows={newest.map(({ name, holder, since }) => [name, <Account key="holder" address={holder} />, dateText(since!)])} />
-        <Section title="Free soon, unless renewed" empty="No name ends in the next 30 days." rows={ending.map(({ name, holder, expires }) => [name, <Account key="holder" address={holder} />, dateText(expires as Date)])} />
-        <Section title="Highest auction prices" empty="No name was sold in an auction yet." rows={dearest.map(({ name, buyer, price }) => [name, <Account key="buyer" address={buyer} />, xian(price)])} />
-        <Section title="Names by length" empty="No name yet." rows={lengths(names.map(({ name }) => name))} plain />
+        <div>
+          <Section title="Newest names" empty="No name yet." rows={newest.map(({ name, holder, since }) => [name, <Account key="holder" address={holder} />, dateText(since!)])} />
+        </div>
+        <div>
+          <Section title="Free soon, unless renewed" empty="No name ends in the next 30 days." rows={ending.map(({ name, holder, expires }) => [name, <Account key="holder" address={holder} />, dateText(expires as Date)])} />
+          <Section title="Highest auction prices" empty="No name was sold in an auction yet." rows={dearest.map(({ name, buyer, price }) => [name, <Account key="buyer" address={buyer} />, xian(price)])} />
+          <Section title="Names by length" empty="No name yet." rows={lengths(names.map(({ name }) => name))} plain />
+        </div>
       </div>
     </>
   );
