@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-configs
-          ref: ddcb57da938869f2198f9e0db477050cd85c7847
+          ref: 97e4ca4bc018e86738ab04411b418c94ebfd45c8
           path: xian-configs
 
       - name: Check out xian-py
