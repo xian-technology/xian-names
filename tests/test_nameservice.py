@@ -80,13 +80,14 @@ class TestNameservice(unittest.TestCase):
         self.mint_and_checkpoint(name="alice123", signer=self.alice)
         self.assertEqual(self.currency.balance_of(address=self.alice), starting_balance - 1)
 
-    def test_mixed_case_hex_transfer_cannot_lock_name_ownership(self):
+    def test_invalid_recipient_cannot_lock_name_ownership(self):
         env = {"now": Datetime(2026, 1, 1)}
         self.mint_and_checkpoint(name="alice123", signer=self.alice, environment=env)
-        with self.assertRaisesRegex(AssertionError, "canonical lowercase"):
-            self.nameservice.transfer(
-                name="alice123", to="B" * 64, signer=self.alice, environment=env
-            )
+        for recipient, reason in (("B" * 64, "canonical lowercase"), (" \t ", "non-empty")):
+            with self.subTest(recipient=recipient), self.assertRaisesRegex(AssertionError, reason):
+                self.nameservice.transfer(
+                    name="alice123", to=recipient, signer=self.alice, environment=env
+                )
         self.assertEqual(self.nameservice.owner_of(name="alice123", environment=env), self.alice)
 
     def test_delegated_delivery_allowlist_matches_the_contract_prefix(self):

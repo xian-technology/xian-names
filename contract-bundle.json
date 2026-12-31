@@ -14,7 +14,7 @@
       "name": "con_nameservice",
       "role": "registry",
       "path": "contracts/con_nameservice.py",
-      "sha256": "df7348a1801b8999bdc174bdcf8af2a5e7a00599d7aa5702c8350689e386e2c0",
+      "sha256": "07907917e2aa6ad3b6265b05f318e18ff750362e8b26d180e33b4d9017b397e8",
       "deploy_order": 10,
       "metadata": {
         "platform_dependencies": [
