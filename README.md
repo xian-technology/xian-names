@@ -96,6 +96,8 @@ place of the key.
   auctions and the newest names.
 - **The page of a name** shows its picture, text and website, sends XIAN to its account,
   takes offers and tells what happened to it. Its owner changes everything here.
+  If a lease expired before an auction finished, anybody can finish it here to
+  refund the highest bid, even if somebody registered the name again.
 - **My names** lists the names of the connected account and when they end.
 - **Auctions** lists the open ones.
 - **Offers** lists what people would pay for names of others, and finds an offer by its name or

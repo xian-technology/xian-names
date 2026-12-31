@@ -131,6 +131,7 @@ export async function getNewestNames(): Promise<string[]> {
   return [...new Set(events.flatMap(({ dataIndexed }) => (typeof dataIndexed?.name === "string" ? [dataIndexed.name] : [])))];
 }
 export const getOffers = (name?: string) => offersToBuy(indexed(), name);
+export const getAuction = (name: string) => nameAuction(lookups, name);
 export const getAuctions = () => nameAuctions(indexed());
 export const getAccountName = (account: string) => accountName(lookups, account);
 export const getAccount = (name: string) => resolveName(lookups, name);

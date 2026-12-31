@@ -23,6 +23,7 @@ export const usePictures = (account: string) => useRead(["pictures", account], (
 export const useStatistics = () => useRead(["statistics"], chain.getStatistics, { refetchInterval: 60_000 });
 export const useHistory = (name: string) => useRead(["history", name], () => chain.getHistory(name));
 export const useAuctions = () => useRead(["auctions"], chain.getAuctions, { refetchInterval: 15_000 });
+export const useAuction = (name: string) => useRead(["auction", name], () => chain.getAuction(name), { retry: false });
 export const useNewestNames = () => useRead(["newest"], chain.getNewestNames, { refetchInterval: 30_000 });
 export const useAllowed = (contract: string) => useRead(["allowed", contract], () => chain.isAllowed(contract));
 /** The open offers for all names or for one, the newest first. */

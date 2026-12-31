@@ -4,7 +4,7 @@ import { nameCalls, type NameAuction } from "@xian-tech/client";
 import { useWallet } from "@xian-tech/web-kit";
 import { useState } from "react";
 
-import { useNow, useSend } from "../lib/hooks";
+import { useAuction, useNow, useSend } from "../lib/hooks";
 import { bidSteps, only } from "../lib/steps";
 import { duration, parseWhole, wholeProblem, xian } from "../lib/text";
 import { Count, Countdown } from "./motion";
@@ -66,12 +66,29 @@ function Bid({ auction: { name, minimumBid }, own }: { auction: NameAuction; own
   );
 }
 
-function Finish({ auction: { name, bidder } }: { auction: NameAuction }) {
+function FinishButton({ name }: { name: string }) {
   const { busy, run } = useSend();
+  return <SendButton className="button compact wide" waiting={busy !== null} onClick={() => void run("settle", () => only("Finish", nameCalls.settle(name)), "The auction is finished")}>Finish the auction</SendButton>;
+}
+
+// An expired lease no longer points at the auction, but it can still hold a bid.
+export function ExpiredAuction({ name }: { name: string }) {
+  const { data } = useAuction(name);
+  if (!data?.ended) return null;
+  return (
+    <div className="panel stack">
+      <h2 className="title">The name expired before the auction finished</h2>
+      <p className="hint">{data.bidder ? `Finishing it returns the highest bid of ${xian(data.price)} to the bidder.` : "Nobody made a bid. Finish the auction to close it."} The current registration stays as it is.</p>
+      <FinishButton name={name} />
+    </div>
+  );
+}
+
+function Finish({ auction: { name, bidder } }: { auction: NameAuction }) {
   return (
     <>
       <p className="hint">{bidder ? "Finish it, and the winner gets the name and the seller the money. Anybody can do that." : "Nobody made a bid. Finish it, and the name goes back to its seller."}</p>
-      <SendButton className="button compact wide" waiting={busy !== null} onClick={() => void run("settle", () => only("Finish", nameCalls.settle(name)), "The auction is finished")}>Finish the auction</SendButton>
+      <FinishButton name={name} />
     </>
   );
 }

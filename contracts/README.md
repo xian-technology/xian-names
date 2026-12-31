@@ -138,9 +138,11 @@ Before an auction, the owner approves the name for `con_name_auctions` with the 
   bid if that is later than its planned end.
 - **`ends_at` is `None`** in the block of the start and of each bid, because the time that
   counts is that of the next block. The auction is open then.
-- **A name bought for a period** must be valid for 30 days after the auction, so that the
-  buyer has time to renew it. If nobody finishes the auction and the name expires, the
-  highest bidder gets the money back.
+- **A name bought for a period** must have at least the planned auction duration plus
+  30 days left at listing. Late bids and delays can leave less time to renew it. If the
+  name expires, bidding stops immediately, even when a halt delayed the auction clock.
+  `ended` then takes precedence over the planned `ends_at`. Anybody can call `settle`
+  to refund the highest bid, even after another account registers the name.
 - **The page of the name is emptied.** For the registry an auction is a change of owner,
   so records and primary name end, also when the name goes back unsold.
 - **The registry must allow the auctions,** with `allowed_contracts` when it is deployed or

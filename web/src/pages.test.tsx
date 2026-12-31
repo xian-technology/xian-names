@@ -338,6 +338,27 @@ it("lets the seller stop only without a bid, and everybody finish", async () => 
   await waitFor(() => expect(sent().at(-1)).toEqual([AUCTIONS, "settle", { name: "gold" }]));
 });
 
+it.each([null, CAROL])("lets a bidder recover after the name expired, now owned by %s", async (owner) => {
+  if (owner) node.names.gold = { owner };
+  node.auctions.gold = running({ ended: true });
+  node.index = false;
+  wallet.account = BOB;
+  open("/gold");
+  expect(await screen.findByText(/returns the highest bid of 120 XIAN/)).toBeTruthy();
+  expect(screen.queryByLabelText("Your bid")).toBeNull();
+  await press("Finish the auction");
+  await waitFor(() => expect(sent()).toEqual([[AUCTIONS, "settle", { name: "gold" }]]));
+});
+
+it("closes an expired auction without promising the previous owner the name back", async () => {
+  node.auctions.gold = running({ ended: true, bidder: null });
+  wallet.account = ALICE;
+  open("/gold");
+  expect(await screen.findByText(/Nobody made a bid. Finish the auction to close it/)).toBeTruthy();
+  await press("Finish the auction");
+  await waitFor(() => expect(sent()).toEqual([[AUCTIONS, "settle", { name: "gold" }]]));
+});
+
 it("lists open auctions and the names of an account", async () => {
   Object.assign(node, {
     names: { gold: { owner: AUCTIONS }, soon: { owner: ALICE, expires: chainTime(5.5 * DAY) }, alice: { owner: ALICE, expires: "2030-01-02 00:00:00" } },

@@ -3,7 +3,7 @@ import { useWallet } from "@xian-tech/web-kit";
 import { useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
-import { AuctionAside, AuctionStory } from "../components/Auction";
+import { AuctionAside, AuctionStory, ExpiredAuction } from "../components/Auction";
 import { Buy } from "../components/Buy";
 import { MakeOffer, OffersFor } from "../components/Offers";
 import { OwnerSettings } from "../components/OwnerSettings";
@@ -18,15 +18,17 @@ import { dateText, endsSoon, nameProblem, parseAmount, periodText, safeLink, typ
 
 export default function NamePage() {
   const { name: text = "" } = useParams();
-  return nameProblem(text) ? <Missing /> : <Name key={typedName(text)} name={typedName(text)} />;
+  const state = useLocation().state as { bought?: boolean } | null;
+  const name = typedName(text);
+  return nameProblem(text) ? <Missing /> : <Name key={name} name={name} justBought={state?.bought === true} />;
 }
 
-function Name({ name }: { name: string }) {
+function Name({ name, justBought }: { name: string; justBought: boolean }) {
   useTitle(name);
   const { account } = useWallet();
   const { data, error, refetch } = useName(name);
-  const [bought, setBought] = useState((useLocation().state as { bought?: boolean } | null)?.bought === true);
-  const own = data !== undefined && data.owner !== null && data.owner === account;
+  const [bought, setBought] = useState(justBought);
+  const own = account !== null && data?.owner === account;
   return (
     <section className="wrap page block">
       {own ? <BackLink to="/my-names">My names</BackLink> : <BackLink to="/">Find a name</BackLink>}
@@ -38,10 +40,19 @@ function Name({ name }: { name: string }) {
         </div>
       </div>
       {!data ? <div className="section"><Loading error={error} retry={() => void refetch()} /></div>
-        : data.reserved ? <p className="about" style={{ marginTop: 32 }}>This name belongs to a part of the network. Nobody can buy it.</p>
-          : data.owner === null ? <div className="answer" style={{ marginTop: 32 }}><div className="panel"><Buy name={name} onDone={() => setBought(true)} /></div></div>
-            : <Taken info={data} own={own} />}
+        : <NameActions info={data} own={own} onBought={() => setBought(true)} />}
     </section>
+  );
+}
+
+function NameActions({ info, own, onBought }: { info: NameInfo; own: boolean; onBought: () => void }) {
+  return (
+    <>
+      {!info.auction && <ExpiredAuction name={info.name} />}
+      {info.reserved ? <p className="about" style={{ marginTop: 32 }}>This name belongs to a part of the network. Nobody can buy it.</p>
+        : info.owner === null ? <div className="answer" style={{ marginTop: 32 }}><div className="panel"><Buy name={info.name} onDone={onBought} /></div></div>
+          : <Taken info={info} own={own} />}
+    </>
   );
 }
 

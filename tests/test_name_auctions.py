@@ -191,6 +191,33 @@ def test_if_the_name_expired_the_bidder_gets_the_money_back(market):
     assert market.get("silver") is None
 
 
+def test_a_halt_cannot_keep_an_expired_name_open_for_bids(market):
+    """The successor block of the bid comes after the lease has ended."""
+    market.start("silver")
+    market.auction("bid", BOB, name="silver", amount=100)
+    market.wait(365 * DAY)
+    assert market.owner("silver") is None
+    with pytest.raises(AssertionError, match="has ended"):
+        market.bid(200, CAROL, "silver")
+    assert market.get("silver")["ended"]
+    assert market.balance(CAROL) == 1000
+    market.auction("settle", name="silver")
+    assert market.balance(BOB) == 1000
+    assert market.balance(AUCTIONS) == 0
+
+
+def test_the_bidder_can_recover_after_a_halt_and_reregistration(market):
+    market.approve("silver", SELLER, AUCTIONS)
+    market.auction("start_auction", SELLER, name="silver", price=100, days=14)
+    market.auction("bid", BOB, name="silver", amount=100)
+    market.wait(366 * DAY)
+    market.names("mint_name", CAROL, name="silver", forever=True)
+    market.auction("settle", BOB, name="silver")
+    assert market.balance(BOB) == 1000
+    assert market.owner("silver") == CAROL
+    assert market.get("silver") is None
+
+
 def test_an_expired_name_can_be_auctioned_again_by_its_new_owner(market):
     """The old auction, never finished, must not keep the name or the bid."""
     market.start("silver")
