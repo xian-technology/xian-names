@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-js
-          ref: b42b111fb0cafc4ca583e061e1371c7dde9fc9d5
+          ref: 007af853996888f7c29e4882b6861b9f2ddf2dff
           path: xian-js
 
       - name: Set up Node.js
@@ -68,28 +68,28 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-contracting
-          ref: 90750ea951f6c7cbc70f79768008f244496b8da8
+          ref: 5c6998e0dd119a7da67a0302a5e42aae7d2b4d96
           path: xian-contracting
 
       - name: Check out xian-configs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-configs
-          ref: 9fcd28d2269b129e18c49db301c3c41fd820d1c0
+          ref: 541285e392e6e85238e2cc45f048a81e679f9415
           path: xian-configs
 
       - name: Check out xian-py
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-py
-          ref: 06724f12a3a91754ed01985615b9c20982c208ac
+          ref: e4950ddb2bf339cc9b79c30ed12003f4538677c4
           path: xian-py
 
       - name: Check out xian-xips for the XSC-0006 checker
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ github.repository_owner }}/xian-xips
-          ref: eb88c2ae93d58cc05f0fe9d73a1129f8bc3fc006
+          ref: 1272ebda234443679ba6d01465ccf11bbcf40c28
           path: xian-xips
 
       - name: Set up Python 3.14
