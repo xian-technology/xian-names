@@ -161,14 +161,11 @@ class TestNameservice(unittest.TestCase):
         self.assertEqual(self.nameservice.owner_of(name="alice123", environment=env), long_contract)
 
     def test_mint_normalizes_case_and_sets_owner(self):
-        self.mint_and_checkpoint(
-            name="Alice123",
-            signer=self.alice,
-            environment={"now": Datetime(2026, 1, 1)},
-        )
+        env = {"now": Datetime(2026, 1, 1)}
+        self.mint_and_checkpoint(name="Alice123", signer=self.alice, environment=env)
 
         self.assertEqual(
-            self.nameservice.owner_of(name="alice123", signer=self.alice),
+            self.nameservice.owner_of(name="alice123", signer=self.alice, environment=env),
             self.alice,
         )
 
